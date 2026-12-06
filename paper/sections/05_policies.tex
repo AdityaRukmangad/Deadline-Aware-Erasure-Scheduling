@@ -1,0 +1,15 @@
+\section{Policies and estimators}\label{sec:policies}
+All policies are pure functions of the controller state (pending requests, executor busy flag, time, rate estimates) and return \emph{retrain now (set of shards)}, \emph{wake me at $t$}, or nothing. Estimators live outside policies.
+
+\paragraph{Estimators.} $\hat\lambda$ is a sliding-window rate of seen requests (window \RlamWindow\ d, chosen on tuning seeds by minimum mean regret; \S\ref{sec:setup}) with a one-day prior pseudo-observation; $\hat\mu$ is the same estimator over refresh starts with a 60-day window.
+
+\paragraph{Proposed policy (P5).} At every event: (1) if the time is past the guard time of the earliest pending deadline, retrain all pending shards (\emph{deadline-guard}); (2) otherwise compute $k^*=\arg\min_k$ of the renewal cost rate (Proposition~\ref{prop:renewal}) at $(\hat\lambda,\hat\mu,T=\Delta-2\rho)$, with $\Delta$ of the oldest pending request; if at least $k^*$ requests are pending, retrain (\emph{size-threshold}); (3) otherwise retrain if the exposure already accrued by the pending set, $h\sum_r(t-a_r)$, has reached the service cost $c_a+c_s\cdot|\text{pending shards}|$ (\emph{exposure-balance}); else wake at the earlier of the balance time and the guard time. Drift refreshes clear pending requests automatically (\emph{drift-piggyback}). The guard makes every deadline hold whenever the request was not a late arrival: the executor is free within $\rho$ of the guard time and the retrain then takes $\rho$.
+
+\paragraph{Baselines.}
+P0 retrains the oldest request's shard as soon as the executor is free (retrain-on-request).
+P1 retrains every $T$ days; P2 retrains at $k$ pending; both are \emph{tuned} on tuning seeds (lowest cost among violation-free settings), and \emph{fixed} practice variants use $T=\Delta/2$ and $k=10$.
+P3 waits until the guard time (maximum batching).
+P7 Greedy-D is the classical online rule: retrain when accrued exposure reaches the service cost, plus the guard.
+P8 is an oracle: the best fixed $k$ (with guard) chosen in hindsight per trace.
+P9 is the online multi-level aggregation algorithm (OnlTree) of~\citep{bienkowski2016mla} for depth 2, with the deadline handled by its deadline variant at the guard time; we apply it without the paper's tree-rebalancing reduction and so do not claim its competitive guarantee for our implementation.
+Ablations: P5 with the uncapped, refresh-unaware $k^*$ of~\eqref{eq:gk} (\emph{static}), P5 without the exposure trigger (\emph{count}), and P6, which additionally holds a triggered batch when a refresh is likely to arrive in time.

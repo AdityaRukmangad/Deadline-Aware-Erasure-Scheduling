@@ -1,0 +1,42 @@
+{
+  "n_requests": 3677,
+  "n_refreshes": 33,
+  "policies": {
+    "P3-lazy-deadline": {
+      "events": 3775,
+      "events_per_s": 24368.984984075447,
+      "decision_us_p50": 1.2259988579899073,
+      "decision_us_p95": 3.2172001738217593,
+      "decision_us_p99": 16.709679948689878,
+      "decision_us_max": 442.1069988893578,
+      "decide_total_s": 0.009445052017326816
+    },
+    "P5-proposed-A": {
+      "events": 7330,
+      "events_per_s": 7097.59221049978,
+      "decision_us_p50": 7.176500730565749,
+      "decision_us_p95": 546.1921495225394,
+      "decision_us_p99": 834.3831493220932,
+      "decision_us_max": 3877.1599993197015,
+      "decide_total_s": 0.8565881210379303
+    },
+    "P7-greedy-D": {
+      "events": 7336,
+      "events_per_s": 52362.5346066231,
+      "decision_us_p50": 1.8840000848285854,
+      "decision_us_p95": 3.730749085661955,
+      "decision_us_p99": 13.429449427349022,
+      "decision_us_max": 149.20700050424784,
+      "decide_total_s": 0.016836121012602234
+    },
+    "P9-MLA-OnlTree": {
+      "events": 6054,
+      "events_per_s": 29033.855441851265,
+      "decision_us_p50": 14.557499525835738,
+      "decision_us_p95": 30.01669983859755,
+      "decision_us_p99": 48.661300133971984,
+      "decision_us_max": 265.85299929138273,
+      "decide_total_s": 0.09768357305256359
+    }
+  }
+}

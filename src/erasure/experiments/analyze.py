@@ -227,6 +227,53 @@ def analyze_robustness(rows: list[dict]) -> dict:
     return {"statement": "P5 cost degradation under ±50% λ̂ error <= 10% (O7)", "by_group": out, "worst_abs": worst}
 
 
+def analyze_tiers(rows: list[dict], tables: Path) -> dict:
+    """D23: single vs two deadline tiers; P5 vs best tuned P1/P2, practice baselines and P7 (30 seeds)."""
+    cells = by_cell(rows)
+    lines = ["# Deadline tiers as a factor (D23): cost per day, 30 seeds", "",
+             "Two tiers: 30% of requests with Δ/7, 70% with Δ (Δ = 7 d). refresh 0.3/Δ, c_a/c_s = 5, S = 20. "
+             "Relative = mean over seeds of P5/X − 1 [95% bootstrap CI]; ✓ = Holm-adjusted Wilcoxon p < 0.05 (18 cells).", "",
+             "| tiers | λΔ | arrivals | P5 | best tuned P1/P2 | P1-fixed | P2-fixed | P7 | P5 vs best tuned | P5 vs P7 | P2-fixed violations |",
+             "|" + "---|" * 11]
+    recs, pv_bt, pv_p7 = [], [], []
+    for key, c in sorted(cells.items(), key=lambda kv: (kv[0][CELL_KEYS.index("cell_tiers")], float(kv[0][0]), kv[0][1])):
+        seeds = sorted(c[P5])
+        cr = {p: vec(c, p, "cost_rate", seeds) for p in c}
+        bt = np.minimum(cr[P1], cr[P2])
+        r_bt, r_p7 = paired_compare(cr[P5], bt), paired_compare(cr[P5], cr[P7])
+        recs.append((key, cr, bt, r_bt, r_p7, float(vec(c, "P2-fixed", "M3_sla_violation_rate", seeds).mean())))
+        pv_bt.append(r_bt.p_value); pv_p7.append(r_p7.p_value)
+    for (key, cr, bt, r_bt, r_p7, v2), a1, a2 in zip(recs, holm(pv_bt), holm(pv_p7)):
+        f = lambda r, p: f"{100 * r.mean_rel_diff:+.1f}% [{100 * r.ci_low:+.1f}, {100 * r.ci_high:+.1f}]{'✓' if p < 0.05 else ''}"  # noqa: E731
+        lines.append(f"| {key[CELL_KEYS.index('cell_tiers')]} | {key[0]} | {key[1]} | {cr[P5].mean():.2f} | {bt.mean():.2f} | "
+                     f"{cr['P1-fixed'].mean():.2f} | {cr['P2-fixed'].mean():.2f} | {cr[P7].mean():.2f} | {f(r_bt, a1)} | {f(r_p7, a2)} | {v2:.4f} |")
+    (tables / "tiers.md").write_text("\n".join(lines) + "\n")
+    out = {}
+    for tier in ("single", "two"):
+        sel = [r for r in recs if r[0][CELL_KEYS.index("cell_tiers")] == tier]
+        out[tier] = {"median_vs_best_tuned": float(np.median([r[3].mean_rel_diff for r in sel])),
+                     "min_vs_best_tuned": float(min(r[3].mean_rel_diff for r in sel)),
+                     "median_vs_P7": float(np.median([r[4].mean_rel_diff for r in sel]))}
+    return out
+
+
+def analyze_practice(rows: list[dict]) -> dict:
+    """H5 with untuned practice baselines: violation rate by arrival regime; P5 cost vs practice."""
+    cells = by_cell(rows)
+    viol = defaultdict(list)
+    rel = defaultdict(list)
+    for key, c in cells.items():
+        seeds = sorted(c[P5])
+        for p in ("P1-fixed", "P2-fixed", P5):
+            viol[(p, key[1])].append(float(vec(c, p, "M3_sla_violation_rate", seeds).mean()))
+        for p in ("P1-fixed", "P2-fixed"):
+            rel[p].append(float(np.mean(vec(c, P5, "cost_rate", seeds) / vec(c, p, "cost_rate", seeds)) - 1))
+    return {"violation_rate_mean_by_arrival": {f"{p}|{a}": float(np.mean(v)) for (p, a), v in sorted(viol.items())},
+            "violation_rate_max_by_arrival": {f"{p}|{a}": float(np.max(v)) for (p, a), v in sorted(viol.items())},
+            "P5_cost_vs_practice_median": {p: float(np.median(v)) for p, v in rel.items()},
+            "P5_cost_vs_practice_min": {p: float(np.min(v)) for p, v in rel.items()}}
+
+
 # ---------------------------------------------------------------- figures
 
 def _clean_log_axis(axis, ticks=None) -> None:
@@ -391,6 +438,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sens")
     ap.add_argument("--pareto")
     ap.add_argument("--robust")
+    ap.add_argument("--tiers")
+    ap.add_argument("--practice")
     ap.add_argument("--out", default="paper")
     a = ap.parse_args(argv)
     out = Path(a.out)
@@ -410,6 +459,11 @@ def main(argv: list[str] | None = None) -> int:
         rob = load(a.robust)
         results["M12_O7"] = analyze_robustness(rob)
         fig_robustness(rob, figs)
+    if a.tiers:
+        results["tiers"] = analyze_tiers(load(a.tiers), tables)
+    if a.practice:
+        results["H5_practice"] = analyze_practice(load(a.practice))
+    results["sources"].update({"tiers": a.tiers, "practice": a.practice})
     (tables / "hypotheses.json").write_text(json.dumps(results, indent=2, default=str))
     print(json.dumps({k: v for k, v in results.items() if k != "H3"}, indent=1, default=str)[:4000])
     return 0

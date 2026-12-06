@@ -29,7 +29,10 @@ Research project for Goat (CSE-DS, RVCE). Combined course project (Stream Proces
 - Setup: `python -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/pip install -e .`
 - Tests: `pytest -q`
 - Sim grid: `python -m erasure.experiments.run_grid --config configs/<name>.yaml`
-- Demo: `streamlit run app/streamlit_app.py`
+- Demo: `streamlit run app/streamlit_app.py` (needs `requirements-demo.txt`)
+- Grids: `python -m erasure.experiments.grid --config configs/phase4_<name>.yaml --workers 4` · analysis: `python -m erasure.experiments.analyze ...` (see README)
+- Real training: `python -m erasure.experiments.real_harness --config configs/real_<name>.yaml` (run alone: CPU timing)
+- Paper numbers: `python -m erasure.viz.paper_numbers ...` then `cd paper && latexmk -pdf main.tex`
 
 ## First action in a new session
 Read `PROJECT_SPEC.md` §0 and §11 (task board), summarise the next 3 `[CC]` tasks and any blocking `[GOAT]` decisions in ≤10 bullets, and wait for approval before coding.

@@ -15,9 +15,13 @@ Sources: `results_archive/phase4/*` (raw per-seed rows, gzip, with config + git 
 | H3: analytic k* within 15% of hindsight-optimal k (Poisson) | – | 20/27 cells | mostly met; misses partly P8's k-grid resolution/cap (k ≤ 1.5λΔ) |
 | H2 / O4: P6 fewer erasure-only retrains than P5 (refresh ≥ 1/Δ) | ≥ 15% fewer | P6 vs P5: +0.1% | **not supported** — hold rule redundant (D17) |
 | O4 (reframed): refresh-aware k* vs static k* | ≥ 20% piggyback, ≥ 15% fewer erasure retrains | piggyback 36% vs 30%; erasure retrains -12.9% (median) | piggyback met; retrain reduction just under 15% |
-| H5: bursts raise violations for P1/P2, not P5 | – | P1/P2 tuned to be violation-free on tuning seeds: ≤ 3.4e-5 violation rate; P5 0 | **not observable** — tuning removes it; untuned P1/P2 would be needed |
+| H5: bursts raise violations for P1/P2, not P5 | – | with untuned practice baselines (D23, 81 cells × 30 seeds): fixed k = 10 violates 7.8–9.9% of requests on average (max 43% per cell), **highest under Poisson**; fixed T = Δ/2 0; P5 0. P5 is a median 31% cheaper than fixed k and 22% cheaper than fixed T | **not supported** — sparse traffic, not bursts, defeats a fixed threshold |
 | O7 / M12: ≤ 10% degradation under ±50% λ̂ error | ≤ 10% | worst 7.6% (underestimate 0.5×, bursty) | met |
 | O2: 0 violations, max latency ≤ Δ | 0 | 0 in all grids (guarded policies) | met |
+
+## Deadline tiers as a factor (D23; 18 cells × 30 seeds; `paper/tables/tiers.md`)
+- Two tiers (30% of requests with Δ/7): P5 vs best tuned P1/P2 median −18.3% (range −2.7…−32%, all significant); single deadline median −4.3%.
+- **Greedy-D (P7) ties P5 with two tiers (median +0.1%)**: the gain is from per-request adaptivity, not specifically from the renewal threshold.
 
 ## Sensitivity (10 seeds; `paper/tables/sensitivity.md`)
 - P5 is 2–6% below the best tuned P1/P2 for S ∈ {5,…,50}, Δ ∈ {1, 7, 30}, Zipf targets, ρ ∈ {0.005, 0.05}Δ; **−18% with two deadline tiers** (a single tuned k or T cannot serve both tiers).

@@ -1,0 +1,41 @@
+\section{Analysis}\label{sec:analysis}
+\goatdraft{Proofs and derivations below are written from the implementation in \texttt{src/erasure/theory/} and its tests; the numerical checks are exact, but the mathematical write-up (Proposition~1 proof, Proposition~2 derivation) must be verified by Goat before submission.}
+
+\subsection{Threshold policies without deadline or refreshes}
+With $k$ requests on uniformly random shards, the expected number of distinct shards hit is $D(k)=S\bigl(1-(1-1/S)^k\bigr)$. A policy that retrains at the $k$-th pending request has cycles of mean length $k/\lambda$, and its long-run cost per day is
+\begin{equation}\label{eq:gk}
+g(k)=\frac{c_a + c_s D(k) + h\,k(k-1)/(2\lambda)}{k/\lambda}.
+\end{equation}
+\begin{proposition}\label{prop:convex}
+$g$ is convex on $k>0$; hence it has a unique real minimiser and the integer optimum is one of its two nearest integers.
+\end{proposition}
+\begin{proof}[Proof sketch]
+Write $a=1-1/S$. Then $g(k)=\lambda c_a/k+\lambda c_s S\,(1-a^k)/k+h(k-1)/2$. The first term is convex, the last is linear, and $(1-a^k)/k=(-\ln a)\int_0^1 a^{kx}\,dx$ is an integral of convex functions of $k$.
+\end{proof}
+Numerically, second differences of $g$ are non-negative on all 324 parameter combinations tested, and the exhaustive integer minimiser (which does not assume convexity) equals a brute-force search on 200 random instances. For the worked example $S=20,c_a=5,c_s=1,\lambda=2,h=0.5$: $k^*=7$ and $g(7)=4.652$, 61\% below retraining on every request ($g(1)=12$). The often-quoted approximation $k^*\approx\sqrt{2\lambda c_a/(h-\lambda c_s/S)}$ gives 7.07 here but is invalid when $h\le\lambda c_s/S$ and inaccurate when $k^*$ is not small relative to $S$; we never use it to decide.
+
+\subsection{Deadline cap and free refreshes: renewal-reward cost}
+Consider the policy that opens a cycle at the first pending request and closes it at $\tau=\min(G,T,E)$, where $G\sim\text{Erlang}(k-1,\lambda)$ is the time of the $(k-1)$-th further arrival, $T=\Delta-2\rho$ is the deadline cap, and $E\sim\text{Exp}(\mu)$ is the next refresh (free). Closing at $G$ retrains $k$ requests; closing at $T$ retrains $1+N(T)$; closing at $E$ costs nothing. After closing, the system is empty for a mean $1/\lambda$. By the renewal-reward theorem the cost rate is $\mathbb{E}[\text{cycle cost}]/(\mathbb{E}[\tau]+1/\lambda)$.
+\begin{proposition}\label{prop:renewal}
+Let $\alpha=\lambda+\mu$, $P(n,x)$ the regularised lower incomplete gamma function, $w_n=\lambda^n/\alpha^{n+1}\,P(n+1,\alpha T)$ and $\pi_n=e^{-\lambda T}(\lambda T)^n/n!\cdot e^{-\mu T}$. Then
+\begin{align*}
+\mathbb{E}[\tau]&=\textstyle\sum_{n=0}^{k-2} w_n,\qquad \mathbb{E}[\text{exposure}]=\sum_{n=0}^{k-2}(1+n)\,w_n,\\
+\Pr[\text{close at }G]&=(\lambda/\alpha)^{k-1}P(k-1,\alpha T),\qquad \Pr[\text{close at }T,\ 1+n\text{ requests}]=\pi_n\ (n\le k-2),
+\end{align*}
+and the expected cycle cost is $c_a(\Pr[G]+\sum_n\pi_n)+c_s(\Pr[G]D(k)+\sum_n\pi_n D(1+n))+h\,\mathbb{E}[\text{exposure}]$.
+\end{proposition}
+\begin{proof}[Derivation sketch]
+$\mathbb{E}[\tau]=\int_0^T\Pr[N(t)<k-1]e^{-\mu t}dt$ and $\mathbb{E}[\text{exposure}]=\int_0^T\mathbb{E}[(1+N(t))\mathbf 1\{N(t)<k-1\}]e^{-\mu t}dt$; each term $\int_0^T e^{-\alpha t}(\lambda t)^n/n!\,dt=w_n$. $\Pr[G<\min(T,E)]=\int_0^T f_G(t)e^{-\mu t}dt$ gives the Erlang term.
+\end{proof}
+For $T=\infty,\mu=0$ the rate reduces to~\eqref{eq:gk}. The closed form matches numerical quadrature to $10^{-14}$, costs $O(k)$ for the whole curve $k=1,\dots,K$, and matches discrete-event simulation within 3\% (unbiased over seeds) on all settings tested (M10). With the worked-example parameters, the cap leaves $k^*=7$ but refreshes at $\mu=0.3$/day raise it to 13 (Fig.~\ref{fig:gk}); the best fixed $k$ found in hindsight by simulation was 13.7 on average.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.55\linewidth]{figures/gk_curve.pdf}
+\caption{Cost per day of threshold policies (worked example). Refreshes make larger batches optimal; the deadline cap flattens the curve once batches are cut by the deadline.}\label{fig:gk}
+\end{figure}
+
+\subsection{Offline benchmark}
+With all arrivals, targets and refreshes known, the optimum without the single-executor constraint is a mixed-integer programme: binary variables open a retrain at a seen time and include a shard in it; each request is assigned to one retrain or refresh that can finish by its deadline; the objective is setup + shard cost + exposure. Starting a batch at its latest member's seen time is optimal without the capacity constraint, so candidate start times are the seen times and the programme is exact for that relaxation. Dropping the capacity constraint can only lower the optimum, and the LP relaxation lower still; competitive ratios measured against either are therefore \emph{upper bounds} on the true ratio. The programme matched exhaustive search on 100 random small instances. A consecutive-batch dynamic programme is not exact here: with $c_s>0$ an optimal schedule may serve one shard and leave another waiting.
+
+\subsection{Worst case}
+The adversarial problem without refreshes is a depth-2 multi-level aggregation instance with arbitrary waiting costs, for which constant-competitive algorithms are known~\citep{bienkowski2016mla}; we therefore claim no new competitive ratio. An adversarial search over small traces reproduces the tight bound 2 of the greedy rule for TCP acknowledgement ($c_s=0$), which validates the benchmark; with shard costs, deadlines and refreshes it found ratios up to 2.12 for both Greedy-D and our policy in a short search. Whether free refreshes change the worst-case ratio is open.

@@ -1,0 +1,17 @@
+\begin{table}[t]\centering\small
+\caption{Hypotheses and objectives (core grid: 81 cells $\times$ 30 seeds; paired Wilcoxon, Holm).}\label{tab:hyp}
+\resizebox{\linewidth}{!}{\begin{tabular}{llll}\toprule
+ID & Target & Result & Verdict\\\midrule
+O2 & 0 deadline violations (guarded policies) & 0 in all grids & met \\
+H1 & P5 erasure compute $\ge$30\% below P0 (Holm) & 62/81 cells & met for $c_a/c_s\ge5$ \\
+O3 & P5 total cost $\ge$15\% below best tuned P1/P2 & 12/81 cells; median -3.7\% & not met \\
+-- & P5 vs best fixed $k$ in hindsight (P8) & median -2.2\%; better/worse 49/13 & P5 better \\
+-- & P5 vs Greedy-D (P7) / MLAP (P9) & median -0.2\% / -0.4\% & tie \\
+H3 & analytic $k^*$ within 15\% of hindsight $k$ & 20/27 Poisson cells & mostly met \\
+H4/O5 & mean ratio to offline benchmark $\le$1.2 & 1.19 (worst cell 1.36) & met (mean) \\
+O4 & $\ge$20\% piggybacked; $\ge$15\% fewer erasure retrains & 36\%; 13\% fewer & partly met \\
+H2 & hold rule reduces erasure retrains & -0.1\% & not supported \\
+H5 & bursts raise violations of untuned P1/P2, not P5 & fixed $k$: 9.0\% (no burst effect); P5: 0 & not supported \\
+-- & two deadline tiers: P5 vs best tuned & median $-$18.3\% & P5 (and P7) better \\
+O7 & $\le$10\% degradation, $\hat\lambda$ error $\pm$50\% & worst 7.6\% & met \\
+\bottomrule\end{tabular}}\end{table}

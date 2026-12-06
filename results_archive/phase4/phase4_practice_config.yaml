@@ -1,0 +1,38 @@
+name: phase4_practice
+seed: 20261213
+n_eval_seeds: 30
+n_tune_seeds: 5
+output_dir: results
+params:
+  base:
+    S: 20
+    delta: 7.0
+    c_s: 1.0
+    h: 0.5
+  axes:
+    lam_delta:
+    - 5
+    - 50
+    - 500
+    arrival:
+    - poisson
+    - mmpp5
+    - mmpp20
+    refresh_per_delta:
+    - 0.0
+    - 0.3
+    - 2.0
+    c_a:
+    - 0.5
+    - 5.0
+    - 50.0
+  standard_policies: false
+  extra_policies:
+  - id: P0
+  - id: P5
+  - id: P1
+    T: 3.5
+    name: P1-fixed
+  - id: P2
+    k: 10
+    name: P2-fixed

@@ -1,0 +1,55 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% Sections or paragraphs owned by Goat (spec section 9) are drafts until revised.
+\newcommand{\goatdraft}[1]{\begin{tcolorbox}[colback=yellow!8,colframe=orange!70!black,title={DRAFT --- Goat to verify/rewrite},fonttitle=\small\bfseries]\small #1\end{tcolorbox}}
+\newcommand{\verify}[1]{\textcolor{red!70!black}{[VERIFY: #1]}}
+
+\input{generated/numbers.tex}
+
+\title{When to Forget: Deadline-Aware Scheduling of Exact Erasure Retrains\\with Drift Refreshes as Free Service Opportunities}
+\author{Goat\thanks{\verify{author list and affiliation: Dept.\ of CSE (Data Science), RV College of Engineering, Bengaluru}}}
+\date{Working draft --- \today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract.tex}
+\end{abstract}
+
+\input{sections/01_intro.tex}
+\input{sections/02_related.tex}
+\input{sections/03_model.tex}
+\input{sections/04_analysis.tex}
+\input{sections/05_policies.tex}
+\input{sections/06_system.tex}
+\input{sections/07_setup.tex}
+\input{sections/08_results.tex}
+\input{sections/09_responsible.tex}
+\input{sections/10_threats.tex}
+\input{sections/11_conclusion.tex}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix_repro.tex}
+\end{document}

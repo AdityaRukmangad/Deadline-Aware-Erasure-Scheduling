@@ -1,0 +1,40 @@
+\section{Results}\label{sec:results}
+Table~\ref{tab:hyp} summarises the pre-registered hypotheses and objectives; per-cell tables with confidence intervals are in the supplementary material (\texttt{paper/tables/}).
+
+\input{generated/table_hypotheses.tex}
+
+\paragraph{RQ1 --- savings.} Against retrain-on-request (P0), P5 reduced erasure compute by at least 30\% (Holm-adjusted) in \RhonePass\ of \RhoneCells\ cells: in all cells with $c_a/c_s=5$ (\RhoneMid) or 50 (\RhoneHigh), and in \RhoneLow\ with $c_a/c_s=0.5$, where batching has little to save. Measured ratios with a realistic retrain pipeline are 3--6 (\S\ref{sec:results-real}). Against the best \emph{tuned} periodic or size-threshold policy the margin is small: median \RbtMedian\%, significantly cheaper in \RbtBetter\ cells and dearer in \RbtWorse; the 15\% target was reached in only \RbtMeet\ cells. Without any tuning, P5 was cheaper than the best fixed threshold chosen in hindsight (P8) in \RpeightBetter\ cells and dearer in \RpeightWorse\ (median \RpeightMedian\%), because its threshold adapts to the estimated rates. Against the classical online rules it is close to a tie: median \RpsevenMedian\% vs.\ Greedy-D (better in \RpsevenBetter, worse in \RpsevenWorse) and \RpnineMedian\% vs.\ MLAP (better in \RpnineBetter, worse in \RpnineWorse); Greedy-D is best under heavy bursts at the highest load (Fig.~\ref{fig:load}).
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figures/cost_vs_load.pdf}
+\caption{Cost relative to the best fixed threshold in hindsight (P8), refreshes 0.3 per $\Delta$, $c_a/c_s=5$; 95\% bootstrap intervals over \RcoreSeeds\ seeds.}\label{fig:load}
+\end{figure}
+
+\paragraph{RQ2 --- deadline safety.} Every guarded policy met every deadline in every cell of every grid. Tuned P1/P2 were also violation-free (tuning selects violation-free settings). The untuned practice baselines were not: the fixed size threshold violated deadlines in \RhfivePtwoMean\% of requests on average and up to \RhfivePtwoMax\% in a cell, when requests were too sparse to fill a batch in time. Contrary to hypothesis H5, bursts did not raise these violations (Poisson arrivals gave the highest rate): sparse periods, not bursts, defeat a fixed threshold; the fixed period ($T=\Delta/2$) never violates by construction and cost a median \RpracticeVsPone\% more than P5 (P5 vs.\ fixed $k$: median \RpracticeVsPtwo\%).
+
+\paragraph{RQ3 --- refreshes.} With two refreshes per deadline window, \RpiggyP\% of requests were erased by a refresh under P5, against \RpiggyStatic\% with the refresh-unaware threshold, and P5 ran \RretrainRed\% fewer erasure-only retrains (median); the hold rule (P6) changed erasure retrains by \RpsixRetrain\% once the threshold already accounts for refreshes, so we drop it (Fig.~\ref{fig:piggy}).
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.48\linewidth]{figures/piggyback.pdf}\hfill
+\includegraphics[width=0.48\linewidth]{figures/m7.pdf}
+\caption{Left: share of requests erased by a drift refresh ($\lambda\Delta=50$, $c_a/c_s=5$). Right: cost relative to the offline benchmark (exact MILP at $\lambda\Delta=5$, LP lower bound at 50) over cells and seeds; the dashed line marks 1.2.}\label{fig:piggy}
+\end{figure}
+
+\paragraph{RQ4 --- near-optimality.} Against the offline benchmark, P5's mean ratio is \RmsevenMean\ over \RmsevenCells\ cells (worst cell mean \RmsevenMax); because the benchmark is a lower bound on the true optimum, these ratios overstate the gap. The analytic threshold was within 15\% of the best fixed $k$ in hindsight in \RhthreePass\ of \RhthreeN\ Poisson cells; most misses occur where the hindsight search grid ($k\le1.5\lambda\Delta$) cannot reach the analytic optimum.
+
+\paragraph{RQ5 --- robustness and heterogeneous deadlines.} With $\hat\lambda$ wrong by a factor 0.5 to 1.5, P5's cost changed by at most \RmtwelveWorst\% (underestimation hurts more; Fig.~\ref{fig:robust}). Across exposure weights, P5, P7, P9 and P8 lie on essentially the same compute--exposure frontier, while P0 and P3 sit at its two ends (Fig.~\ref{fig:pareto}). Across sensitivity cells ($S$, $\Delta$, skew, $\rho$) P5 stayed 2--6\% below the best tuned baseline with zero violations. With two deadline tiers a single tuned period or threshold must serve both tiers, and P5 was \RtiersTwoMedian\% cheaper than the best tuned baseline (median over load and arrival settings; up to \RtiersTwoMin\%), against \RtiersSingleMedian\% with a single deadline (Table~\ref{tab:tiers}). Greedy-D, which also reacts to each request's deadline and exposure, matched P5 with two tiers (median \RtiersTwoVsPseven\%); the gain comes from adaptivity rather than from the renewal threshold specifically.
+
+\input{generated/table_tiers.tex}
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.5\linewidth]{figures/robustness.pdf}
+\caption{P5 cost under biased $\hat\lambda$ (\RotherSeeds\ seeds); the shaded band is $\pm$10\%.}\label{fig:robust}
+\end{figure}
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figures/pareto_h.pdf}
+\caption{Erasure compute versus exposure as the normative exposure weight $h$ varies from 0.05 to 5 (\RotherSeeds\ seeds; $\lambda\Delta=50$, 0.3 refreshes per $\Delta$, $c_a/c_s=5$). Each point is one value of $h$; P0 and P3 do not depend on $h$.}\label{fig:pareto}
+\end{figure}
+
+\subsection{Real SISA retraining}\label{sec:results-real}
+\input{generated/table_real.tex}
+On every dataset and learner, no erased record remained in any shard after its erasure time (M9; shard retrain, refresh-window and refresh-exclusion routes), prequential accuracy differed by at most \RrealAccSpread\ percentage points across policies, and P5 used \RrealSaveMin--\RrealSaveMax\% less erasure CPU than retrain-on-request. With validation and deployment included, measured $c_a/c_s$ was \RrealRatioMin--\RrealRatioMax. A linear cost model calibrated on two policies (P0, P3) predicted the others' measured CPU within \RrealMtenMax\% on Adult and ACSIncome; on Covertype, where about one hundred refreshes per stream absorb nearly all requests and the calibration policies retrain almost only single shards, the error was larger (\RrealMtenCov\%). Detecting drift on the model including erasure retrains shifted refresh times by at most \RrealDfourteen\ days on Adult.
