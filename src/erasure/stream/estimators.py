@@ -34,7 +34,7 @@ class WindowRate:
 
 @dataclass(frozen=True)
 class EstimatorConfig:
-    lam_window: float = 7.0  # days
+    lam_window: float = 1.0  # days (D15: 1 d tracks bursts; chosen on pilot seeds, to be re-tuned on tuning seeds in Phase 4)
     mu_window: float = 60.0  # days; refreshes are rarer, so a longer window
     lam_prior: float | None = None  # None -> use the trace's nominal rate (operator's planning estimate)
     mu_prior: float = 0.0

@@ -283,3 +283,21 @@ def test_p9_never_violates(seed):
     params = EngineParams(rho=0.05, rho_refresh=0.2, c_a=5, c_s=1, run_until=70.0)
     m = compute_metrics(simulate(generate_trace(cfg, seed), MLAOnlTree(**COST), params), 0.5)
     assert m["M3_sla_violation_rate"] == 0.0 and m["unresolved"] == 0.0
+
+
+# ---------- D13 hybrid trigger ----------
+
+def test_hybrid_fires_on_exposure_before_k():
+    # 2 requests (k* = 7 at λ̂ = 2): exposure balance 0.5*(2t - 0 - 0.1) = 5 + 1 -> t = 6.05 < guard 100 - 0.02
+    tr = Trace((Request(0, 0.0, 0.0, 0, 100.0), Request(1, 0.1, 0.1, 0, 100.0)), (), 10.0, 20)
+    params = EngineParams(rho=0.01, rho_refresh=0.0, c_a=5, c_s=1, run_until=200.0)
+    hyb = simulate(tr, ProposedA(**COST), params, estimators=est(2.0, prior_weight=1e6))
+    cnt = simulate(tr, ProposedA(**COST, trigger="count"), params, estimators=est(2.0, prior_weight=1e6))
+    assert hyb.retrains[0].reason == "exposure-balance" and hyb.retrains[0].start == pytest.approx(6.05)
+    assert cnt.retrains[0].reason == "deadline-guard"
+
+
+def test_bad_trigger_rejected():
+    tr = Trace((Request(0, 0.0, 0.0, 0, 5.0),), (), 1.0, 2)
+    with pytest.raises(ValueError, match="trigger"):
+        simulate(tr, ProposedA(**COST, trigger="bogus"), EngineParams(0.01, 0.0, 5, 1, 10.0), estimators=est(1.0))

@@ -58,3 +58,8 @@
 - Dependencies (spec-mandated) added and pinned: scikit-learn 1.9.1, river 0.27.0, folktables 0.0.12 (+ pandas 3.1.2 etc.); all have Python 3.11 and 3.13 wheels.
 - `data/loaders.py`: Adult (45,222 × 104), Covertype (581,012 × 54, target Cover_Type == 2), ACSIncome via folktables (by state/year); downloads cached in `data_cache/` with SHA-256 recorded.
 - `models/sisa.py`: sharded ensemble, deterministic per-shard seeds, exact erasure by shard retrain, cost meter (sample-passes + CPU s). **M9 test: rebuilt shards bit-identical to fresh retrain for LR, HGB, RF.**
+
+## 2026-12-06 — Phase 3: hybrid trigger, real-training harness
+- D13 hybrid trigger for P5/P6 (count k* or exposure balance); D14 harness design; D15 λ̂ window default 1 d (pilot-chosen; re-tune in Phase 4). Sweep rerun appended to `docs/pilots/quick_sweep_2026-12-06.md`.
+- `data/streams.py` (ordered timestamped streams: ACS by year, Adult age-quartile drift, Covertype file order), `stream/drift.py` (River ADWIN refreshes on the refresh-only model), `experiments/real_harness.py` (requests target in-window records; engine schedule replayed on the real SISA model; M8, M9 by route, CPU s / sample-passes, calibration by least squares).
+- Real pilot (Adult, LR, 2 seeds): M9 0 failures, accuracy within 0.05 pp of P0; **measured c_a ≈ 0** (fit-only), so real compute savings are small — c_a/c_s must be a swept scenario parameter. ADWIN found 0 refreshes on ACSIncome-WY (too small) → use a larger state.

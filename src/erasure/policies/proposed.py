@@ -56,6 +56,32 @@ def k_star_for(view: StateView, h: float, c_a: float, c_s: float, k_max: int, ru
     return _renewal_k_cached(view.S, lam, mu, _round_sig(T, 4), h, c_a, c_s, k_max)
 
 
+def _exposure_trigger(view: StateView, h: float, c_a: float, c_s: float) -> tuple[bool, float]:
+    """Greedy-D balance: (accrued exposure >= service cost now?, time when it will be)."""
+    n = len(view.pending)
+    service = c_a + c_s * len(view.pending.shards())
+    if h <= 0 or n == 0:
+        return False, math.inf
+    accrued = h * (n * view.now - view.pending.sum_t_event())
+    return accrued >= service - 1e-9, (service / h + view.pending.sum_t_event()) / n
+
+
+def _count_or_exposure(view: StateView, k: int, trigger: str, h: float, c_a: float, c_s: float) -> Decision | None:
+    """D13: fire on k pending, or (hybrid) on exposure balance, whichever first; else wake at the balance time."""
+    if trigger not in ("hybrid", "count"):
+        raise ValueError(f"unknown trigger {trigger!r}")
+    if len(view.pending) >= k:
+        return Decision(retrain=True, reason=SIZE_THRESHOLD)
+    if trigger == "hybrid":
+        now_due, t_balance = _exposure_trigger(view, h, c_a, c_s)
+        if now_due:
+            return Decision(retrain=True, reason=EXPOSURE_BALANCE)
+        if math.isfinite(t_balance):
+            g = view.guard_time()
+            return Decision(wake_at=min(t_balance, g) if g is not None else t_balance)
+    return None
+
+
 def _guarded(view: StateView, trigger: Decision | None) -> Decision:
     """Apply the deadline guard; otherwise return `trigger` (or wait until the guard time)."""
     g = view.guard_time()
@@ -88,12 +114,14 @@ class FixedKGuard:
 
 @dataclass(frozen=True)
 class ProposedA:
-    """P5: retrain when pending >= k*(λ̂, μ̂, Δ) (D10: renewal-optimal) or the deadline guard fires."""
+    """P5: retrain when pending >= k*(λ̂, μ̂, Δ) (D10) or, with trigger="hybrid" (D13, default), when accrued
+    exposure reaches the service cost — whichever first — or when the deadline guard fires."""
 
     h: float
     c_a: float
     c_s: float
     k_rule: str = "renewal"
+    trigger: str = "hybrid"
     k_max: int = 100_000
     name: str = "P5-proposed-A"
 
@@ -101,8 +129,7 @@ class ProposedA:
         if len(view.pending) == 0:
             return NOOP
         k = k_star_for(view, self.h, self.c_a, self.c_s, self.k_max, self.k_rule)
-        trig = Decision(retrain=True, reason=SIZE_THRESHOLD) if len(view.pending) >= k else None
-        return _guarded(view, trig)
+        return _guarded(view, _count_or_exposure(view, k, self.trigger, self.h, self.c_a, self.c_s))
 
 
 @dataclass(frozen=True)
@@ -119,6 +146,7 @@ class ProposedB:
     c_s: float
     theta: float = 0.9
     k_rule: str = "renewal"
+    trigger: str = "hybrid"
     k_max: int = 100_000
     name: str = "P6-proposed-B"
 
@@ -137,10 +165,11 @@ class ProposedB:
         if len(view.pending) == 0:
             return NOOP
         k = k_star_for(view, self.h, self.c_a, self.c_s, self.k_max, self.k_rule)
-        if len(view.pending) < k:
-            return _guarded(view, None)
+        trig = _count_or_exposure(view, k, self.trigger, self.h, self.c_a, self.c_s)
+        if trig is None or not trig.retrain:
+            return _guarded(view, trig)
         if self.hold_probability(view) < self.theta:
-            return _guarded(view, Decision(retrain=True, reason=SIZE_THRESHOLD))
+            return _guarded(view, trig)
         # Holding: the hold expires when s drops to -ln(1 - theta)/mu_hat; re-check then (or at the guard).
         release = view.pending.earliest_deadline() - view.rho_refresh + math.log1p(-self.theta) / view.mu_hat
         g = view.guard_time()

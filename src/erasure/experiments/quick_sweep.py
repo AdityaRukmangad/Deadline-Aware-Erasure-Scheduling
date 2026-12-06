@@ -38,6 +38,7 @@ def cell_config(lam_delta: int, arrival: str, refresh: str, seed: int, n_eval: i
         {"id": "P2", "k": 7, "tune": {"k": k_grid(lam_delta, 10)}},
         {"id": "P3"},
         {"id": "P5", "k_rule": "static", "name": "P5-static-k"},
+        {"id": "P5", "trigger": "count", "name": "P5-count"},
         {"id": "P5"},
         {"id": "P7"},
         {"id": "P9"},

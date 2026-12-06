@@ -38,3 +38,13 @@ Cost per day (lower is better). Last two columns: P5 relative to the best of {P1
 - **λΔ = 5:** all reasonable policies within noise.
 - **vs P0:** all proposed/guarded policies 47–75% cheaper at λΔ ≥ 50.
 - Refresh-aware k* (P5) beats static k* (P5 static) mainly with frequent refreshes (e.g. λΔ 5 mmpp frequent: 1.26 vs 1.51).
+
+## Rerun with hybrid P5 (D13), same seeds, λ̂ window 7 d
+| cell | P5 count | P5 hybrid | P7 | hybrid vs best simple |
+|---|---|---|---|---|
+| λΔ 50, mmpp20, none | 10.76 | 10.38 | 9.55 | +8.8% |
+| λΔ 500, mmpp20, none | 42.74 | 40.36 | 37.01 | +9.1% |
+| λΔ 50, poisson, none | 11.55 | 11.51 | 11.99 | −0.2% |
+| λΔ 500, poisson, none | 46.81 | 46.80 | 46.83 | +0.2% |
+
+Hybrid + 1-day λ̂ window (D15): λΔ 50 mmpp20 9.55 (= P7) · λΔ 500 mmpp20 38.48 (P7 37.01, +4.0%) · λΔ 50 poisson 11.56 · λΔ 500 poisson 46.69 (= P8 oracle).
