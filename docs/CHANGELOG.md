@@ -23,3 +23,12 @@
 - `theory/cost_model.py`: D(k), g(k), exact k* (exhaustive, assumption-free, bound k ≤ 1 + 2λ(c_a+c_s)/h; capped only when h = 0), closed form (None when h ≤ λc_s/S).
 - Tests: worked check (g(1..8), k*=7, 61%, closed form 7.07) reproduced; P1 convexity holds on all 324 grid combos (real and integer second differences); exact k* = brute force on 200 random cases. 415 tests pass.
 - Correction to an earlier note: a finite k* exists whenever h > 0; h ≤ λc_s/S only invalidates the closed form.
+
+## 2026-12-06 — Phase 1 step 2 (simulator, baselines, metrics)
+- Decisions D7 (separate refresh pipeline), D8 (fixed ρ), D9 (P0 one shard per retrain; late-arrival rule). D2 clarified: a refresh only takes requests it finishes before their deadline (bug found by the P3 guarantee test: refreshes were removing requests from the guard's view).
+- `stream/`: event-time model (event vs seen time), keyed pending store, discrete-event engine (capacity-1 executor, refresh pipeline, policy wake-ups), JSONL replay log (round-trip reproduces results exactly).
+- `traces/`: Poisson, 2-state MMPP normalised to the same mean rate, uniform/Zipf targets, deadline tiers, late delivery, Poisson refreshes; independent RNG stream per component; cool-down arrivals past the horizon.
+- `policies/`: interface + P0–P4. `metrics/`: M1–M6 (+ cost rate, refresh sunk cost, ledger completeness), scored on [0, horizon]. `ledger/`: v1 append-only lifecycle log with reason codes.
+- `run_grid`: paired design (all policies on the same trace per seed) → metrics.csv + summary.csv. Example config (30 seeds) runs in ~1 s.
+- Checks: P3 meets every deadline on 20 random Poisson/MMPP traces with two deadline tiers and refreshes; simulated P2(k) cost rate matches g(k) within 3% (k = 1, 3, 7, 12); P0 ≈ g(1). 462 tests pass.
+- Deferred to Phase 3 (needs real training): sharded SISA model and M9 erasure correctness.

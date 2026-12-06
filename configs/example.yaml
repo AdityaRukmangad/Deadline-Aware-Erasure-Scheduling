@@ -1,13 +1,24 @@
-# Smoke-test config. Units: days.
+# Phase 1 smoke config: baselines P0-P4 on Poisson requests with rare drift refreshes. Units: days.
 name: example
 seed: 20261206
 n_eval_seeds: 30
 n_tune_seeds: 5
 output_dir: results
 params:
-  # Worked check from PROJECT_SPEC section 4 (used by the theory tests in Phase 1).
   S: 20
-  c_a: 5.0
-  c_s: 1.0
-  lam: 2.0
-  h: 0.5
+  cost: {c_a: 5.0, c_s: 1.0, h: 0.5}   # worked-check values (spec section 4)
+  rho: 0.14              # 0.02 * Δ
+  rho_refresh: 0.5
+  trace:
+    horizon: 180
+    lam: 2.0
+    arrival: poisson
+    targets: uniform
+    deadline_tiers: [[7.0, 1.0]]
+    refresh_rate: 0.1    # rare: < 1 per Δ
+  policies:
+    - {id: P0}
+    - {id: P1, T: 3.0}
+    - {id: P2, k: 7}
+    - {id: P3}
+    - {id: P4}

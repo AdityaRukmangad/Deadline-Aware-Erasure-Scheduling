@@ -1,15 +1,64 @@
 """Entry point: python -m erasure.experiments.run_grid --config configs/<name>.yaml
 
-Phase 0: resolves the config, derives seeds, and records provenance. The simulator is wired in Phase 1.
+Runs every configured policy on the same trace for each evaluation seed (paired design) and writes
+metrics.csv (one row per seed x policy) and summary.csv (mean per policy) next to the run provenance.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+from collections import defaultdict
+from pathlib import Path
 
-from erasure.config import load_config, save_run
+import numpy as np
+
+from erasure.config import RunConfig, load_config, save_run
+from erasure.experiments.sim_config import parse_sim_spec
+from erasure.metrics.core import compute_metrics
+from erasure.stream.engine import simulate
+from erasure.traces.generators import generate_trace
 from erasure.utils.seeding import split_seeds
+
+
+def _mean(vals: list[float]) -> float:
+    """Mean over defined values; nan if none (e.g. latency when nothing was erased)."""
+    a = np.asarray(vals, dtype=float)
+    a = a[~np.isnan(a)]
+    return float(a.mean()) if a.size else float("nan")
+
+
+def run(cfg: RunConfig, output_dir: str | None = None) -> Path:
+    spec = parse_sim_spec(cfg.params)
+    tune, evals = split_seeds(cfg.seed, cfg.n_tune_seeds, cfg.n_eval_seeds)
+    run_dir = save_run(cfg, output_dir)
+    (run_dir / "seeds.json").write_text(json.dumps({"tune": tune, "eval": evals}, indent=2))
+
+    rows: list[dict] = []
+    tcfg, eparams = spec.trace_config(), spec.engine_params()
+    for seed in evals:
+        trace = generate_trace(tcfg, seed)
+        for pol in spec.build_policies():
+            m = compute_metrics(simulate(trace, pol, eparams), spec.h)
+            rows.append({"seed": seed, "policy": pol.name, **m})
+
+    keys = sorted({k for r in rows for k in r} - {"seed", "policy"})
+    with open(run_dir / "metrics.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["seed", "policy", *keys])
+        w.writeheader()
+        w.writerows(rows)
+
+    by_pol: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        by_pol[r["policy"]].append(r)
+    with open(run_dir / "summary.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["policy", "n_seeds", *keys])
+        w.writeheader()
+        for pol, rs in by_pol.items():
+            w.writerow({"policy": pol, "n_seeds": len(rs),
+                        **{k: _mean([r.get(k, np.nan) for r in rs]) for k in keys}})
+    return run_dir
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -17,13 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", required=True, help="path to configs/<name>.yaml")
     parser.add_argument("--output-dir", default=None, help="override config.output_dir")
     args = parser.parse_args(argv)
-
-    cfg = load_config(args.config)
-    tune, evals = split_seeds(cfg.seed, cfg.n_tune_seeds, cfg.n_eval_seeds)
-    run_dir = save_run(cfg, args.output_dir)
-    with open(run_dir / "seeds.json", "w", encoding="utf-8") as fh:
-        json.dump({"tune": tune, "eval": evals}, fh, indent=2)
-    print(run_dir)
+    print(run(load_config(args.config), args.output_dir))
     return 0
 
 
