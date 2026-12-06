@@ -1,7 +1,7 @@
 # Phase 4 one-at-a-time sensitivity around base (λΔ 50, mmpp5, 0.3 refresh/Δ, c_a/c_s 5) (D21).
 name: phase4_sensitivity
 seed: 20261213
-n_eval_seeds: 30
+n_eval_seeds: 10  # D22: reduced from 30 for runtime; first 10 of the 30 evaluation seeds
 n_tune_seeds: 5
 output_dir: results
 params:

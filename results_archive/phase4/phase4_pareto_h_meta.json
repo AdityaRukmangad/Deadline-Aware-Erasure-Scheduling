@@ -1,0 +1,13 @@
+{
+  "git_commit": "75272d2bfca3a26d5f3bfabdcf96abca3126b6dc",
+  "git_dirty": true,
+  "timestamp_utc": "2026-12-06T23:03:59+00:00",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "pyyaml": "6.0.4",
+    "erasure": "0.1.0"
+  }
+}

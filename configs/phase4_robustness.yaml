@@ -1,7 +1,7 @@
 # Phase 4 M12: robustness of P5 to multiplicative λ̂ error (±50%) (D21). Only estimator-based policies change.
 name: phase4_robustness
 seed: 20261213
-n_eval_seeds: 30
+n_eval_seeds: 10  # D22: reduced from 30 for runtime; first 10 of the 30 evaluation seeds
 n_tune_seeds: 5
 output_dir: results
 params:

@@ -75,3 +75,9 @@
 ## 2026-12-06 — Phase 3 validation (clean timing)
 - Root cause of noisy CPU timings (R² 0.35 on ACS, HGB ratio 1.0): BLAS/OpenMP worker threads spin under contention and `process_time` counts it. Fix: harness pins threads (`params.threads`, default 1) via threadpoolctl; all real runs re-executed sequentially.
 - `docs/pilots/real_validation_2026-12-06.md`: Adult (LR/HGB/RF), ACSIncome-GA 2014–18, Covertype 200k. M9 0 failures everywhere; M8 identical across policies (≤ 0.05 pp); measured c_a/c_s 3.0–5.7 (2.1 on Covertype, poorly identified); real M10 out of sample ≤ 3.2% on Adult/ACS, +12…29% on Covertype (no batch-size variation in calibration set); D14 shift ≤ 0.11 d on Adult, ~4 d on ACS. Erasure CPU vs P0: P5 −69…−96%.
+
+## 2026-12-06 — Phase 4 (full simulation grid)
+- D20: λ̂ window 0.5 d chosen on tuning seeds (mean regret 0.9%). D21: reduced design (core factorial 81 cells + sensitivity + Pareto-h + M12). D22: non-core grids at 10 seeds (runtime).
+- `experiments/stats.py` (bootstrap CI, paired Wilcoxon, Holm), `experiments/grid.py` (parallel factorial/OAT runner, `--seed-set tune` for tuning-only experiments), `experiments/analyze.py` (H1–H5, O2–O7, tables, 6 figures), `viz/style.py` (fixed validated palette + markers per policy).
+- Results: `docs/phase4_results.md`, `paper/tables/`, `paper/figures/`; raw per-seed rows archived in `results_archive/phase4/` (gzip + config + git meta).
+- Headline: 0 violations everywhere; H1 met in 62/81 cells (all with c_a/c_s ≥ 5); vs best tuned P1/P2 median −3.7% (15% only in 12/81; −18% with two deadline tiers); beats P8 fixed-k oracle (median −2.2%); ≈ tie with P7/P9; mean M7 1.19; M12 worst 7.6%; P6 adds nothing; H5 not observable with tuned baselines.

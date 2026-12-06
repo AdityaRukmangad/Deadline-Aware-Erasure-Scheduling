@@ -41,8 +41,13 @@ def by_cell(rows: list[dict]) -> dict[tuple, dict[str, dict[str, dict]]]:
     return out
 
 
+def _f(x) -> float:
+    return float("nan") if x in (None, "") else float(x)
+
+
 def vec(cell: dict, pol: str, metric: str, seeds: list[str]) -> np.ndarray:
-    return np.array([float(cell[pol][s][metric]) for s in seeds])
+    """Per-seed values; empty cells (metric not computed in this cell, e.g. M7) become NaN."""
+    return np.array([_f(cell[pol][s].get(metric)) for s in seeds])
 
 
 def cell_label(key: tuple) -> dict:
@@ -74,7 +79,7 @@ def analyze_core(rows: list[dict], tables: Path) -> dict:
         for name, res in comps.items():
             fam[name].append((key, res))
         viol = {p: float(np.mean(vec(c, p, "M3_sla_violation_rate", seeds))) for p in c}
-        m7 = {p: float(np.nanmean(vec(c, p, "M7_ratio", seeds))) for p in c if "M7_ratio" in c[p][seeds[0]]}
+        m7 = {p: float(np.nanmean(v)) for p in c if not np.all(np.isnan(v := vec(c, p, "M7_ratio", seeds)))}
         table.append({"key": key, "cr": {p: float(v.mean()) for p, v in cr.items()}, "viol": viol, "m7": m7,
                       "comps": comps, "n": len(seeds)})
     # Holm within each family
@@ -198,7 +203,8 @@ def analyze_sensitivity(rows: list[dict], tables: Path) -> None:
         bt = paired_compare(cr[P5], np.minimum(cr[P1], cr[P2]))
         p7 = paired_compare(cr[P5], cr[P7])
         mv = max(float(vec(c, p, "M3_sla_violation_rate", seeds).mean()) for p in (P3, P5, P7, P8, P9))
-        m7 = float(np.nanmean(vec(c, P5, "M7_ratio", seeds))) if "M7_ratio" in c[P5][seeds[0]] else math.nan
+        v7 = vec(c, P5, "M7_ratio", seeds)
+        m7 = float(np.nanmean(v7)) if not np.all(np.isnan(v7)) else math.nan
         lines.append(f"| {varied} | " + " | ".join(fnum(cr[p].mean()) for p in (P0, P1, P2, P3, P5, P7, P9, P8))
                      + f" | {100 * bt.mean_rel_diff:+.1f}% | {100 * p7.mean_rel_diff:+.1f}% | {mv:.3f} | {fnum(m7, 3)} |")
     (tables / "sensitivity.md").write_text("\n".join(lines) + "\n")
@@ -344,8 +350,7 @@ def fig_m7(core_rows: list[dict], figs: Path) -> None:
     import matplotlib.pyplot as plt
 
     pols = (P5, P7, P9, P8, P2, P1, P3)
-    data = {p: [float(r["M7_ratio"]) for r in core_rows if r["policy"] == p and r.get("M7_ratio") not in (None, "", "nan")]
-            for p in pols}
+    data = {p: [_f(r.get("M7_ratio")) for r in core_rows if r["policy"] == p] for p in pols}
     data = {p: [x for x in v if not math.isnan(x)] for p, v in data.items()}
     fig, ax = plt.subplots(figsize=(3.6, 2.4))
     bp = ax.boxplot([data[p] for p in pols], showfliers=False, widths=0.6, patch_artist=True)
@@ -375,7 +380,7 @@ def fig_robustness(rob_rows: list[dict], figs: Path) -> None:
                      for k, c in cells.items() if (k[0], k[1]) == (ld, arr))
         ax.plot([p[0] for p in pts], [100 * p[1] for p in pts], marker=mk, color=col, label=f"λΔ {ld}, {arr}")
     ax.axhspan(-10, 10, color="#e6e6e6", alpha=0.5, lw=0)
-    ax.set_xlabel("λ̂ / λ (estimation bias)"); ax.set_ylabel("P5 cost change vs unbiased (%)")
+    ax.set_xlabel(r"$\hat{\lambda}/\lambda$ (estimation bias)"); ax.set_ylabel("P5 cost change vs unbiased (%)")
     ax.legend(fontsize=7)
     fig.savefig(figs / "robustness.pdf"); fig.savefig(figs / "robustness.png"); plt.close(fig)
 
