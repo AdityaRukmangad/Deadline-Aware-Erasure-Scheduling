@@ -50,6 +50,13 @@ class PendingSet:
     def shards(self) -> frozenset[int]:
         return frozenset(self._by_shard)
 
+    def shard_stats(self) -> dict[int, tuple[int, float, float]]:
+        """Per shard with pending requests: (count, sum of event times, earliest deadline). O(pending)."""
+        return {
+            s: (len(reqs), sum(r.t_event for r in reqs.values()), min(r.deadline for r in reqs.values()))
+            for s, reqs in self._by_shard.items()
+        }
+
     def count_on(self, shard: int) -> int:
         return len(self._by_shard.get(shard, ()))
 

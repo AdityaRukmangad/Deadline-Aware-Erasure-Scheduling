@@ -41,3 +41,14 @@
 - Tests: every guarded policy (P5, P6 θ∈{0.5,0.9}, P7, FixedKGuard) meets every deadline on 6 MMPP/Zipf/two-tier traces with refreshes.
 - **Pilot finding (10 seeds, refresh ≈ 2 per Δ; not a paper result):** P5 ≈ P6 (3.45/day) lose to P3 (3.24), P7 (3.24), P8 (3.12). Cause: g(k) ignores refreshes and the deadline cap (renewal-optimal k = 13 at μ = 0.3 vs 7; P8's hindsight k = 13.7), and θ = 0.9 almost never holds (hold prob ≈ 0.65 at a typical trigger). Proposed fix pending Goat's decision.
 - Not yet built (blocked on decisions): P*, M7, adversarial search, P9.
+
+## 2026-12-06 — Phase 2 part 2 (D10–D12: refresh-aware k*, P*, M7, adversarial search, P9, tuning)
+- `theory/renewal.py`: closed-form renewal curve (incomplete-gamma sums; matches quadrature to 1e-14; 0.1–0.4 ms per k* search). D10: P5/P6 use renewal-optimal k*(λ̂, μ̂, Δ − 2ρ); `k_rule: static` keeps the g(k) rule for ablation.
+- Finding: with the refresh-aware k*, P6's hold rule adds nothing (P6 = P5 at every θ tried); the refresh benefit now lives in k*.
+- Tuning: per-policy `tune:` grids, chosen on tuning seeds only (lowest cost among violation-free combos); written to tuning.json.
+- `theory/offline.py`: P* MILP (scipy HiGHS) + LP lower bound, no capacity (D11). Equals brute force on 40+60 random tiny traces; 960 requests in 1.5 s; LP equalled MILP on all pilot traces.
+- M7 in runner (`params.m7`), on a no-cool-down copy of each trace.
+- `theory/adversarial.py`: hill-climbing search for worst ALG/P*. Reproduces the known tight bound 2 for greedy on TCP-ack (c_s = 0). With c_s = 1, deadlines, refreshes, capacity: Greedy-D and P5 reach 2.12 in a short search (not a proof; more search in Phase 4).
+- `policies/mla.py`: P9 OnlTree depth 2 (maturity of quasi-root + Urgent extra leaves; deadline via OnlTreeD at the guard). Adaptations documented; paper guarantee not claimed.
+- PROJECT_SPEC §14 amendments added.
+- **Pilot (10 eval seeds, μ ≈ 2 per Δ, λΔ = 14; not a paper result):** P5 3.222/day, M7 1.170 | P8 oracle 3.121, 1.151 | P3 3.235 | P7 3.239 | P9 3.256 | P5-static 3.446 | tuned P1 3.559 | tuned P2 3.901 | P0 12.27. Zero violations for all guarded policies. P5 is 74% below P0 but only 9.5% below the best tuned P1/P2 (O3 target 15% not met here) and 0.4% below P3.

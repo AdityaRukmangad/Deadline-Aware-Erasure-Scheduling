@@ -24,6 +24,7 @@ DRIFT_PIGGYBACK = "drift-piggyback"
 PERIODIC = "periodic"
 IMMEDIATE = "immediate"
 EXPOSURE_BALANCE = "exposure-balance"  # P7 Greedy-D (new code; spec E3 list to be extended)
+MATURITY = "maturity"  # P9 MLAP OnlTree: quasi-root (setup) became mature (new code)
 
 
 class EventKind(IntEnum):

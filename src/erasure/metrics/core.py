@@ -16,10 +16,10 @@ from collections import Counter
 
 import numpy as np
 
-from erasure.policies.base import DEADLINE_GUARD, EXPOSURE_BALANCE, IMMEDIATE, PERIODIC, SIZE_THRESHOLD
+from erasure.policies.base import DEADLINE_GUARD, EXPOSURE_BALANCE, IMMEDIATE, MATURITY, PERIODIC, SIZE_THRESHOLD
 from erasure.stream.engine import RunResult
 
-ERASURE_REASONS = (DEADLINE_GUARD, EXPOSURE_BALANCE, IMMEDIATE, PERIODIC, SIZE_THRESHOLD)
+ERASURE_REASONS = (DEADLINE_GUARD, EXPOSURE_BALANCE, IMMEDIATE, MATURITY, PERIODIC, SIZE_THRESHOLD)
 
 
 def compute_metrics(res: RunResult, h: float) -> dict[str, float]:

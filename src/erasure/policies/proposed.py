@@ -19,6 +19,7 @@ from erasure.policies.base import (
     StateView,
 )
 from erasure.theory.cost_model import CostParams, k_star_exact
+from erasure.theory.renewal import renewal_k_star
 
 
 def _round_sig(x: float, sig: int = 4) -> float:
@@ -30,12 +31,29 @@ def _k_star_cached(S: int, lam: float, h: float, c_a: float, c_s: float, k_max: 
     return k_star_exact(CostParams(S=S, lam=lam, h=h, c_a=c_a, c_s=c_s), k_max=k_max).k
 
 
-def k_star_for(view: StateView, h: float, c_a: float, c_s: float, k_max: int) -> int:
-    """Exact k* at the current rate estimate (rounded to 4 significant digits for caching)."""
+@lru_cache(maxsize=65536)
+def _renewal_k_cached(S: int, lam: float, mu: float, T: float, h: float, c_a: float, c_s: float, k_max: int) -> int:
+    return renewal_k_star(T, mu, CostParams(S=S, lam=lam, h=h, c_a=c_a, c_s=c_s), k_max=k_max)
+
+
+def k_star_for(view: StateView, h: float, c_a: float, c_s: float, k_max: int, rule: str = "renewal") -> int:
+    """k* at the current estimates (rounded to 3 significant digits for caching).
+
+    rule="renewal" (D10): argmin of the renewal-reward cost with deadline cap T = Δ - 2ρ (Δ of the oldest
+    pending request, which opened the cycle) and refresh rate μ̂.
+    rule="static": argmin of g(k) (no cap, no refreshes) — the original spec rule, kept for ablation.
+    """
     if view.lam_hat is None:
         raise ValueError("this policy needs rate estimators (simulate(..., estimators=...))")
-    lam = max(_round_sig(view.lam_hat), 1e-9)
-    return _k_star_cached(view.S, lam, h, c_a, c_s, k_max)
+    lam = max(_round_sig(view.lam_hat, 3), 1e-9)
+    if rule == "static":
+        return _k_star_cached(view.S, lam, h, c_a, c_s, k_max)
+    if rule != "renewal":
+        raise ValueError(f"unknown k rule {rule!r}")
+    oldest = view.pending.oldest()
+    T = max(0.0, (oldest.delta if oldest is not None else math.inf) - 2 * view.rho)
+    mu = _round_sig(view.mu_hat or 0.0, 3)
+    return _renewal_k_cached(view.S, lam, mu, _round_sig(T, 4), h, c_a, c_s, k_max)
 
 
 def _guarded(view: StateView, trigger: Decision | None) -> Decision:
@@ -70,18 +88,19 @@ class FixedKGuard:
 
 @dataclass(frozen=True)
 class ProposedA:
-    """P5: retrain when pending >= k*(λ̂) (exact minimiser of g) or the deadline guard fires."""
+    """P5: retrain when pending >= k*(λ̂, μ̂, Δ) (D10: renewal-optimal) or the deadline guard fires."""
 
     h: float
     c_a: float
     c_s: float
+    k_rule: str = "renewal"
     k_max: int = 100_000
     name: str = "P5-proposed-A"
 
     def decide(self, kind: EventKind, view: StateView) -> Decision:
         if len(view.pending) == 0:
             return NOOP
-        k = k_star_for(view, self.h, self.c_a, self.c_s, self.k_max)
+        k = k_star_for(view, self.h, self.c_a, self.c_s, self.k_max, self.k_rule)
         trig = Decision(retrain=True, reason=SIZE_THRESHOLD) if len(view.pending) >= k else None
         return _guarded(view, trig)
 
@@ -99,6 +118,7 @@ class ProposedB:
     c_a: float
     c_s: float
     theta: float = 0.9
+    k_rule: str = "renewal"
     k_max: int = 100_000
     name: str = "P6-proposed-B"
 
@@ -116,7 +136,7 @@ class ProposedB:
     def decide(self, kind: EventKind, view: StateView) -> Decision:
         if len(view.pending) == 0:
             return NOOP
-        k = k_star_for(view, self.h, self.c_a, self.c_s, self.k_max)
+        k = k_star_for(view, self.h, self.c_a, self.c_s, self.k_max, self.k_rule)
         if len(view.pending) < k:
             return _guarded(view, None)
         if self.hold_probability(view) < self.theta:

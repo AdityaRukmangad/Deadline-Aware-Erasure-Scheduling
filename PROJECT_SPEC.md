@@ -220,3 +220,10 @@ erasure-scheduling/
 
 ## 13. Definition of done (per task)
 Tests pass · config saved · seed fixed · metric definitions match §8 · result reproducible from one command · any new factual claim tagged `[VERIFY]` or sourced · short note appended to `docs/CHANGELOG.md` · next step and any new `[GOAT]` decision flagged.
+
+## 14. Amendments (Dec 2026; details and rationale in `docs/decisions.md`)
+- **D1** single retrain executor; deadline guard at Δ − 2ρ (§4 T_max = Δ − ρ superseded). **D2/D7** refreshes run on a separate pipeline and take only requests they finish before the deadline. **D3/D9** deadlines on event time; late arrivals = t_seen + ρ > deadline, reported separately.
+- **D10** P5/P6 choose k* by minimising the renewal-reward cost with deadline cap and μ̂ (`theory/renewal.py`); the §4 g(k) rule is kept as the "static" ablation.
+- **D11** P* = exact MILP / LP lower bound without capacity (§4 consecutive-batch DP is not the optimum when c_s > 0). M7 ratios are therefore upper bounds on the true ratio.
+- **D12** P9 = MLAP OnlTree (Bienkowski et al., ESA 2016), depth 2, with stated adaptations (`policies/mla.py`).
+- Novelty audit (`docs/novelty_audit.md`): C1 is the Joint Replenishment Problem; C-1 is not claimable (MLAP results); closest work Wu et al. TNSE 2026, MADLM (Comput. J. 2025).

@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 from collections import defaultdict
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from erasure.metrics.core import compute_metrics
 from erasure.policies.proposed import FixedKGuard
 from erasure.stream.engine import simulate
 from erasure.stream.events import Trace
+from erasure.theory.offline import offline_optimum, online_full_cost
 from erasure.traces.generators import generate_trace
 from erasure.utils.seeding import split_seeds
 
@@ -45,19 +47,70 @@ def run_policy(spec: SimSpec, trace: Trace, pol) -> tuple[str, dict]:
     return pol.name, compute_metrics(res, spec.h)
 
 
+def m7_ratio(spec: SimSpec, trace: Trace, pol, opt) -> float:
+    """M7 = full online cost / P* (or its LP lower bound). For the P8 oracle, k is re-chosen on this trace."""
+    if not math.isfinite(opt.value) or opt.value <= 0:
+        return math.nan
+    eparams = spec.engine_params()
+    if isinstance(pol, OracleSpec):
+        costs = [online_full_cost(simulate(trace, FixedKGuard(k), eparams), spec.h, opt.excluded)
+                 for k in range(1, pol.k_max + 1)]
+        alg = min(costs)
+    else:
+        alg = online_full_cost(simulate(trace, pol, eparams, estimators=spec.make_estimators()), spec.h, opt.excluded)
+    return alg / opt.value if math.isfinite(alg) else math.nan
+
+
+def tune_policies(spec: SimSpec, tune_traces: list[Trace]) -> list[dict]:
+    """Choose each policy's kwargs on the tuning traces only (spec section 8: never tune on evaluation seeds).
+
+    Rule: lowest mean total cost among combinations with zero SLA violations on every tuning trace;
+    if none is violation-free, lowest mean violation rate, then lowest cost.
+    """
+    out = []
+    for i, (pid, _, grid) in enumerate(spec.policies):
+        combos = spec.tune_combos(i)
+        if len(combos) == 1:
+            out.append({"policy": pid, "kwargs": combos[0], "tuned": [], "scores": []})
+            continue
+        scores = []
+        for kw in combos:
+            ms = [run_policy(spec, tr, spec.make_policy(pid, kw))[1] for tr in tune_traces]
+            scores.append((float(np.mean([m["M3_sla_violation_rate"] for m in ms])),
+                           float(np.mean([m["total_cost"] for m in ms])), kw))
+        viol, cost, best = min(scores, key=lambda x: (x[0] > 0, x[0], x[1]))
+        out.append({"policy": pid, "kwargs": best, "tuned": [g[0] for g in grid],
+                    "scores": [{"kwargs": kw, "violation_rate": v, "total_cost": c} for v, c, kw in scores]})
+    return out
+
+
 def run(cfg: RunConfig, output_dir: str | None = None) -> Path:
     spec = parse_sim_spec(cfg.params)
     tune, evals = split_seeds(cfg.seed, cfg.n_tune_seeds, cfg.n_eval_seeds)
     run_dir = save_run(cfg, output_dir)
     (run_dir / "seeds.json").write_text(json.dumps({"tune": tune, "eval": evals}, indent=2))
 
-    rows: list[dict] = []
     tcfg = spec.trace_config()
+    chosen = tune_policies(spec, [generate_trace(tcfg, s) for s in tune])
+    (run_dir / "tuning.json").write_text(json.dumps(chosen, indent=2, default=str))
+
+    rows: list[dict] = []
     for seed in evals:
         trace = generate_trace(tcfg, seed)
-        for pol in spec.build_policies():
+        m7_trace = opt = None
+        if spec.m7 is not None:
+            m7_trace = generate_trace(spec.m7_trace_config(), seed)
+            opt = offline_optimum(m7_trace, spec.rho, spec.rho_refresh, spec.c_a, spec.c_s, spec.h,
+                                  relax=bool(spec.m7.get("relax", False)), time_limit=spec.m7.get("time_limit"))
+        for i, (pid, _, _) in enumerate(spec.policies):
+            pol = spec.make_policy(pid, chosen[i]["kwargs"])
             name, m = run_policy(spec, trace, pol)
-            rows.append({"seed": seed, "policy": name, **m})
+            tuned = {f"tuned_{k}": v for k, v in chosen[i]["kwargs"].items() if k in chosen[i]["tuned"]}
+            if opt is not None:
+                m["M7_ratio"] = m7_ratio(spec, m7_trace, pol, opt)
+                m["M7_opt_exact"] = float(opt.exact)
+                m["M7_opt_value"] = opt.value
+            rows.append({"seed": seed, "policy": name, **m, **tuned})
 
     keys = sorted({k for r in rows for k in r} - {"seed", "policy"})
     with open(run_dir / "metrics.csv", "w", newline="", encoding="utf-8") as fh:
