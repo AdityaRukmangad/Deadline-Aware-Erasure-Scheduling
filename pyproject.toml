@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "erasure"
+version = "0.1.0"
+description = "Deadline-aware co-scheduling of erasure requests and drift-triggered retraining in streaming ML"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2.3,<2.5", "scipy>=1.16,<1.18", "pyyaml>=6.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=9"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

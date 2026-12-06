@@ -26,7 +26,7 @@ Research project for Goat (CSE-DS, RVCE). Combined course project (Stream Proces
 - Keep `PROJECT_SPEC.md` as the source of truth; if code and spec disagree, flag it and ask which is right.
 
 ## Commands (fill in as the repo grows)
-- Setup: `python -m venv .venv && pip install -r requirements.txt`
+- Setup: `python -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/pip install -e .`
 - Tests: `pytest -q`
 - Sim grid: `python -m erasure.experiments.run_grid --config configs/<name>.yaml`
 - Demo: `streamlit run app/streamlit_app.py`

@@ -1,0 +1,13 @@
+# Smoke-test config. Units: days.
+name: example
+seed: 20261206
+n_eval_seeds: 30
+n_tune_seeds: 5
+output_dir: results
+params:
+  # Worked check from PROJECT_SPEC section 4 (used by the theory tests in Phase 1).
+  S: 20
+  c_a: 5.0
+  c_s: 1.0
+  lam: 2.0
+  h: 0.5
