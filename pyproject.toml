@@ -12,6 +12,7 @@ dependencies = ["numpy>=2.3,<2.5", "scipy>=1.16,<1.18", "pyyaml>=6.0"]
 [project.optional-dependencies]
 dev = ["pytest>=9"]
 real = ["scikit-learn>=1.8", "river>=0.27", "folktables>=0.0.12", "pandas>=3.0"]
+viz = ["matplotlib>=3.10"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
