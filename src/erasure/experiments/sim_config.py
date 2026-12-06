@@ -15,13 +15,13 @@ from erasure.traces.generators import TraceConfig
 POLICIES = {"P0": Immediate, "P1": Periodic, "P2": SizeThreshold, "P3": LazyDeadline, "P4": PiggybackOnly,
             "P5": ProposedA, "P6": ProposedB, "P7": GreedyD, "P9": MLAOnlTree, "FK": FixedKGuard}
 COST_AWARE = {"P5", "P6", "P7", "P9"}  # receive h, c_a, c_s from params.cost
-ORACLES = {"P8"}  # best fixed k (FixedKGuard) chosen in hindsight per trace; kwargs: k_max
+ORACLES = {"P8"}  # best fixed k (FixedKGuard) chosen in hindsight per trace; kwargs: k_max or k_values
 
 
 @dataclass(frozen=True)
 class OracleSpec:
     pid: str
-    k_max: int
+    k_values: tuple[int, ...]
 
 
 @dataclass(frozen=True)
@@ -54,7 +54,12 @@ class SimSpec:
 
     def _make(self, pid: str, kw: dict):
         if pid in ORACLES:
-            return OracleSpec(pid, int(kw.get("k_max", 50)))
+            if "k_values" in kw:
+                ks = tuple(sorted({int(k) for k in kw["k_values"]}))
+                if not ks or ks[0] < 1:
+                    raise ValueError("P8 k_values must be positive integers")
+                return OracleSpec(pid, ks)
+            return OracleSpec(pid, tuple(range(1, int(kw.get("k_max", 50)) + 1)))
         if pid in COST_AWARE:
             kw = {"h": self.h, "c_a": self.c_a, "c_s": self.c_s, **kw}
         return POLICIES[pid](**kw)
@@ -114,7 +119,7 @@ def parse_sim_spec(params: dict) -> SimSpec:
             raise ValueError(f"unknown policy id {pid!r}; choose from {sorted(POLICIES) + sorted(ORACLES)}")
         tune = p.pop("tune", None) or {}
         if pid in ORACLES:
-            _strict(p, {"k_max"}, f"policy {pid}")
+            _strict(p, {"k_max", "k_values"}, f"policy {pid}")
             if tune:
                 raise ValueError("oracles cannot be tuned")
         if not isinstance(tune, dict) or any(not isinstance(v, list) or not v for v in tune.values()):

@@ -52,3 +52,9 @@
 - `policies/mla.py`: P9 OnlTree depth 2 (maturity of quasi-root + Urgent extra leaves; deadline via OnlTreeD at the guard). Adaptations documented; paper guarantee not claimed.
 - PROJECT_SPEC §14 amendments added.
 - **Pilot (10 eval seeds, μ ≈ 2 per Δ, λΔ = 14; not a paper result):** P5 3.222/day, M7 1.170 | P8 oracle 3.121, 1.151 | P3 3.235 | P7 3.239 | P9 3.256 | P5-static 3.446 | tuned P1 3.559 | tuned P2 3.901 | P0 12.27. Zero violations for all guarded policies. P5 is 74% below P0 but only 9.5% below the best tuned P1/P2 (O3 target 15% not met here) and 0.4% below P3.
+
+## 2026-12-06 — Quick pilot sweep + Phase 3 base
+- P8 accepts `k_values` (geometric grid) for large λΔ. `experiments/quick_sweep.py`: 18-cell pilot (λΔ × arrivals × refresh). Results and reading: `docs/pilots/quick_sweep_2026-12-06.md`. Headline: P5 ≈ P8 oracle under Poisson; 9–16% behind P7/P9 under 20× bursts at λΔ ≥ 50 (count-threshold structure); 1-day λ̂ window narrows it.
+- Dependencies (spec-mandated) added and pinned: scikit-learn 1.9.1, river 0.27.0, folktables 0.0.12 (+ pandas 3.1.2 etc.); all have Python 3.11 and 3.13 wheels.
+- `data/loaders.py`: Adult (45,222 × 104), Covertype (581,012 × 54, target Cover_Type == 2), ACSIncome via folktables (by state/year); downloads cached in `data_cache/` with SHA-256 recorded.
+- `models/sisa.py`: sharded ensemble, deterministic per-shard seeds, exact erasure by shard retrain, cost meter (sample-passes + CPU s). **M9 test: rebuilt shards bit-identical to fresh retrain for LR, HGB, RF.**

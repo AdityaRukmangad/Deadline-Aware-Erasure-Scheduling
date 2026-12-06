@@ -1,11 +1,11 @@
-__pycache__/
-*.py[cod]
+!results/.gitkeep
 *.egg-info/
-.venv/
+*.py[cod]
+.ipynb_checkpoints/
 .pytest_cache/
+.venv/
+__pycache__/
 build/
+data_cache/
 dist/
 results/*
-!results/.gitkeep
-data_cache/
-.ipynb_checkpoints/

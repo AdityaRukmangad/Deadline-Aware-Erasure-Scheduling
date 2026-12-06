@@ -34,11 +34,11 @@ def _mean(vals: list[float]) -> float:
 
 
 def run_policy(spec: SimSpec, trace: Trace, pol) -> tuple[str, dict]:
-    """Metrics for one policy on one trace. Oracles (P8) search FixedKGuard(k), k = 1..k_max, in hindsight."""
+    """Metrics for one policy on one trace. Oracles (P8) search FixedKGuard(k) over their k values, in hindsight."""
     eparams = spec.engine_params()
     if isinstance(pol, OracleSpec):
         best = None
-        for k in range(1, pol.k_max + 1):
+        for k in pol.k_values:
             m = compute_metrics(simulate(trace, FixedKGuard(k), eparams, profile=True), spec.h)
             if best is None or m["total_cost"] < best[1]["total_cost"]:
                 best = (k, m)
@@ -54,7 +54,7 @@ def m7_ratio(spec: SimSpec, trace: Trace, pol, opt) -> float:
     eparams = spec.engine_params()
     if isinstance(pol, OracleSpec):
         costs = [online_full_cost(simulate(trace, FixedKGuard(k), eparams), spec.h, opt.excluded)
-                 for k in range(1, pol.k_max + 1)]
+                 for k in pol.k_values]
         alg = min(costs)
     else:
         alg = online_full_cost(simulate(trace, pol, eparams, estimators=spec.make_estimators()), spec.h, opt.excluded)

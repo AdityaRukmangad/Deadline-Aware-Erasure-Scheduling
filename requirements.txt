@@ -3,3 +3,13 @@ numpy==2.4.4
 scipy==1.17.1
 pyyaml==6.0.4
 pytest==9.2.0
+# Phase 3 (real-training mode). Spec-mandated: scikit-learn (learners), river (ADWIN), folktables (ACSIncome).
+scikit-learn==1.9.1
+river==0.27.0
+folktables==0.0.12
+# transitive, pinned for reproducibility
+pandas==3.1.2
+requests==2.34.2
+narwhals==2.30.0
+joblib==1.6.0
+threadpoolctl==3.8.0
