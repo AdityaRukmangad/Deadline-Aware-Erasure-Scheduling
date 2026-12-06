@@ -16,3 +16,10 @@
 - `experiments/run_grid.py` smoke entry point; `configs/example.yaml`.
 - 22 tests pass (`pytest`) on Python 3.13.
 - **Next:** Phase 1 — `theory/` (D(k), g(k), exact k*, worked-check + convexity tests), then the event engine.
+
+## 2026-12-06 — Phase 0 closed (CC side) + Phase 1 step 1
+- SISA forward-citation sweep completed (all 1,854 citers). New overlap: **MADLM** (Guo, Su, Li, Comput. J. 2025) — RL-scheduled postponement of unlearning combined with continual-learning updates; closest to C3. Added as A10.
+- Theory check resolved: Multi-Level Aggregation (Bienkowski et al., ESA 2016) covers JRP with arbitrary waiting costs incl. deadlines ⇒ O(1)-competitiveness of our problem without free events is known. C-1 must not be claimed.
+- `theory/cost_model.py`: D(k), g(k), exact k* (exhaustive, assumption-free, bound k ≤ 1 + 2λ(c_a+c_s)/h; capped only when h = 0), closed form (None when h ≤ λc_s/S).
+- Tests: worked check (g(1..8), k*=7, 61%, closed form 7.07) reproduced; P1 convexity holds on all 324 grid combos (real and integer second differences); exact k* = brute force on 200 random cases. 415 tests pass.
+- Correction to an earlier note: a finite k* exists whenever h > 0; h ≤ λc_s/S only invalidates the closed form.
