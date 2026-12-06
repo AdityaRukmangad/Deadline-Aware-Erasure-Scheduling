@@ -1,0 +1,153 @@
+"""Proposed policies P5, P6 and comparison policies P7 and the fixed-k component of P8 (spec section 5).
+
+All use the D1 deadline guard: retrain no later than earliest pending deadline - 2*rho.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from functools import lru_cache
+
+from erasure.policies.base import (
+    DEADLINE_GUARD,
+    EXPOSURE_BALANCE,
+    NOOP,
+    SIZE_THRESHOLD,
+    Decision,
+    EventKind,
+    StateView,
+)
+from erasure.theory.cost_model import CostParams, k_star_exact
+
+
+def _round_sig(x: float, sig: int = 4) -> float:
+    return 0.0 if x == 0 else round(x, sig - 1 - int(math.floor(math.log10(abs(x)))))
+
+
+@lru_cache(maxsize=4096)
+def _k_star_cached(S: int, lam: float, h: float, c_a: float, c_s: float, k_max: int) -> int:
+    return k_star_exact(CostParams(S=S, lam=lam, h=h, c_a=c_a, c_s=c_s), k_max=k_max).k
+
+
+def k_star_for(view: StateView, h: float, c_a: float, c_s: float, k_max: int) -> int:
+    """Exact k* at the current rate estimate (rounded to 4 significant digits for caching)."""
+    if view.lam_hat is None:
+        raise ValueError("this policy needs rate estimators (simulate(..., estimators=...))")
+    lam = max(_round_sig(view.lam_hat), 1e-9)
+    return _k_star_cached(view.S, lam, h, c_a, c_s, k_max)
+
+
+def _guarded(view: StateView, trigger: Decision | None) -> Decision:
+    """Apply the deadline guard; otherwise return `trigger` (or wait until the guard time)."""
+    g = view.guard_time()
+    if g is None:
+        return NOOP
+    if view.now >= g - 1e-12:
+        return Decision(retrain=True, reason=DEADLINE_GUARD)
+    if trigger is not None:
+        return trigger if trigger.wake_at is not None else Decision(trigger.retrain, trigger.shards, trigger.reason, g)
+    return Decision(wake_at=g)
+
+
+@dataclass(frozen=True)
+class FixedKGuard:
+    """Size threshold k with the deadline guard (P2 + guard). P8 picks the best k per trace in hindsight."""
+
+    k: int
+    name: str = ""
+
+    def __post_init__(self) -> None:
+        if self.k < 1:
+            raise ValueError("k must be >= 1")
+        if not self.name:
+            object.__setattr__(self, "name", f"fixed-k{self.k}+guard")
+
+    def decide(self, kind: EventKind, view: StateView) -> Decision:
+        trig = Decision(retrain=True, reason=SIZE_THRESHOLD) if len(view.pending) >= self.k else None
+        return _guarded(view, trig)
+
+
+@dataclass(frozen=True)
+class ProposedA:
+    """P5: retrain when pending >= k*(λ̂) (exact minimiser of g) or the deadline guard fires."""
+
+    h: float
+    c_a: float
+    c_s: float
+    k_max: int = 100_000
+    name: str = "P5-proposed-A"
+
+    def decide(self, kind: EventKind, view: StateView) -> Decision:
+        if len(view.pending) == 0:
+            return NOOP
+        k = k_star_for(view, self.h, self.c_a, self.c_s, self.k_max)
+        trig = Decision(retrain=True, reason=SIZE_THRESHOLD) if len(view.pending) >= k else None
+        return _guarded(view, trig)
+
+
+@dataclass(frozen=True)
+class ProposedB:
+    """P6: P5 plus the drift hold rule.
+
+    At a size trigger, hold if a refresh is likely to arrive in time to take the earliest-deadline request:
+        P(refresh within s) = 1 - exp(-μ̂ s) >= theta,  s = (earliest deadline - rho_refresh) - now
+    i.e. the latest refresh start that still finishes before that deadline (D2). The guard always wins.
+    """
+
+    h: float
+    c_a: float
+    c_s: float
+    theta: float = 0.9
+    k_max: int = 100_000
+    name: str = "P6-proposed-B"
+
+    def __post_init__(self) -> None:
+        if not 0 < self.theta <= 1:
+            raise ValueError("theta must be in (0, 1]")
+
+    def hold_probability(self, view: StateView) -> float:
+        d = view.pending.earliest_deadline()
+        if d is None or not view.mu_hat:
+            return 0.0
+        s = d - view.rho_refresh - view.now
+        return 0.0 if s <= 0 else 1.0 - math.exp(-view.mu_hat * s)
+
+    def decide(self, kind: EventKind, view: StateView) -> Decision:
+        if len(view.pending) == 0:
+            return NOOP
+        k = k_star_for(view, self.h, self.c_a, self.c_s, self.k_max)
+        if len(view.pending) < k:
+            return _guarded(view, None)
+        if self.hold_probability(view) < self.theta:
+            return _guarded(view, Decision(retrain=True, reason=SIZE_THRESHOLD))
+        # Holding: the hold expires when s drops to -ln(1 - theta)/mu_hat; re-check then (or at the guard).
+        release = view.pending.earliest_deadline() - view.rho_refresh + math.log1p(-self.theta) / view.mu_hat
+        g = view.guard_time()
+        return _guarded(view, Decision(wake_at=min(release, g)))
+
+
+@dataclass(frozen=True)
+class GreedyD:
+    """P7: retrain when exposure cost accrued by the pending set reaches the service cost
+    (h * Σ(now - t_event) >= c_a + c_s * |pending shards|), or the guard fires. Classical online-delay rule
+    (TCP acknowledgement greedy; Dooly-Goldman-Scott) extended with shard-coverage service cost."""
+
+    h: float
+    c_a: float
+    c_s: float
+    name: str = "P7-greedy-D"
+
+    def decide(self, kind: EventKind, view: StateView) -> Decision:
+        n = len(view.pending)
+        if n == 0:
+            return NOOP
+        service = self.c_a + self.c_s * len(view.pending.shards())
+        if self.h <= 0:
+            return _guarded(view, None)
+        accrued = self.h * (n * view.now - view.pending.sum_t_event())
+        if accrued >= service - 1e-9:
+            return _guarded(view, Decision(retrain=True, reason=EXPOSURE_BALANCE))
+        t_balance = (service / self.h + view.pending.sum_t_event()) / n  # accrued(t) = service
+        g = view.guard_time()
+        return _guarded(view, Decision(wake_at=min(t_balance, g) if g is not None else t_balance))

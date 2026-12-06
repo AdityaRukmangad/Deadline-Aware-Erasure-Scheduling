@@ -23,6 +23,7 @@ DEADLINE_GUARD = "deadline-guard"
 DRIFT_PIGGYBACK = "drift-piggyback"
 PERIODIC = "periodic"
 IMMEDIATE = "immediate"
+EXPOSURE_BALANCE = "exposure-balance"  # P7 Greedy-D (new code; spec E3 list to be extended)
 
 
 class EventKind(IntEnum):
@@ -54,6 +55,9 @@ class StateView:
     busy: bool
     rho: float
     S: int
+    rho_refresh: float = 0.0
+    lam_hat: float | None = None  # from stream.estimators; None if the run has no estimators
+    mu_hat: float | None = None
 
     def guard_time(self) -> float | None:
         """Latest safe start time for the earliest-deadline pending request under D1 (capacity 1):

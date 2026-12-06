@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import heapq
 import math
+import time
 from dataclasses import dataclass, field
 
 from erasure.ledger.ledger import Ledger
 from erasure.policies.base import DRIFT_PIGGYBACK, EventKind, Policy, StateView
+from erasure.stream.estimators import Estimators
 from erasure.stream.events import Request, Trace
 from erasure.stream.pending import PendingSet
 
@@ -65,9 +67,12 @@ class RunResult:
     outcomes: dict[int, Outcome]
     retrains: list[RetrainRecord] = field(default_factory=list)  # erasure + refresh, in start order
     ledger: Ledger = field(default_factory=Ledger)
+    n_decisions: int = 0
+    decide_seconds: float = math.nan  # total wall time inside policy.decide (M11); nan unless profiled
 
 
-def simulate(trace: Trace, policy: Policy, params: EngineParams) -> RunResult:
+def simulate(trace: Trace, policy: Policy, params: EngineParams, estimators: Estimators | None = None,
+             profile: bool = False) -> RunResult:
     rho = params.rho
     heap: list[tuple[float, int, int, object]] = []
     seq = 0
@@ -86,7 +91,8 @@ def simulate(trace: Trace, policy: Policy, params: EngineParams) -> RunResult:
     outcomes: dict[int, Outcome] = {}
     result = RunResult(policy=policy.name, trace=trace, params=params, outcomes=outcomes)
     ledger = result.ledger
-    view = StateView(now=0.0, pending=pending, busy=False, rho=rho, S=trace.S)
+    view = StateView(now=0.0, pending=pending, busy=False, rho=rho, S=trace.S, rho_refresh=params.rho_refresh)
+    decide_time = 0.0
     wakeups: set[float] = set()
 
     def start_batch(kind: str, now: float, duration: float, reqs: list[Request], shards, reason: str) -> int:
@@ -121,7 +127,11 @@ def simulate(trace: Trace, policy: Policy, params: EngineParams) -> RunResult:
             ledger.append(r.t_event, r.req_id, "received", f"shard={r.shard};deadline={r.deadline:.6f}")
             ledger.append(t, r.req_id, "seen", "")
             pending.add(r)
+            if estimators is not None:
+                estimators.on_request(t)
         elif kind == EventKind.REFRESH_START:
+            if estimators is not None:
+                estimators.on_refresh(t)
             end = t + params.rho_refresh
             snap = pending.pop_where(lambda r: r.deadline >= end)
             start_batch("refresh", t, params.rho_refresh, snap, range(trace.S), DRIFT_PIGGYBACK)
@@ -133,7 +143,15 @@ def simulate(trace: Trace, policy: Policy, params: EngineParams) -> RunResult:
         elif kind == EventKind.WAKEUP:
             wakeups.discard(t)
 
-        d = policy.decide(kind, view)
+        if estimators is not None:
+            view.lam_hat, view.mu_hat = estimators.lam.rate(t), estimators.mu.rate(t)
+        if profile:
+            t0 = time.perf_counter()
+            d = policy.decide(kind, view)
+            decide_time += time.perf_counter() - t0
+        else:
+            d = policy.decide(kind, view)
+        result.n_decisions += 1
         if d.retrain and not view.busy and len(pending) > 0:
             shards = pending.shards() if d.shards is None else (d.shards & pending.shards())
             reqs = pending.pop_shards(shards)
@@ -144,6 +162,8 @@ def simulate(trace: Trace, policy: Policy, params: EngineParams) -> RunResult:
             wakeups.add(d.wake_at)
             push(d.wake_at, EventKind.WAKEUP)
 
+    if profile:
+        result.decide_seconds = decide_time
     for o in outcomes.values():
         if math.isnan(o.erased_at):
             ledger.append(params.run_until, o.request.req_id, "unresolved", "")

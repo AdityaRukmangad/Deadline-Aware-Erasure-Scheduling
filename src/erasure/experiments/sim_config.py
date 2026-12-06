@@ -6,10 +6,21 @@ from dataclasses import dataclass, fields, replace
 from typing import Any
 
 from erasure.policies.baselines import Immediate, LazyDeadline, Periodic, PiggybackOnly, SizeThreshold
+from erasure.policies.proposed import FixedKGuard, GreedyD, ProposedA, ProposedB
 from erasure.stream.engine import EngineParams
+from erasure.stream.estimators import EstimatorConfig, Estimators
 from erasure.traces.generators import TraceConfig
 
-POLICIES = {"P0": Immediate, "P1": Periodic, "P2": SizeThreshold, "P3": LazyDeadline, "P4": PiggybackOnly}
+POLICIES = {"P0": Immediate, "P1": Periodic, "P2": SizeThreshold, "P3": LazyDeadline, "P4": PiggybackOnly,
+            "P5": ProposedA, "P6": ProposedB, "P7": GreedyD, "FK": FixedKGuard}
+COST_AWARE = {"P5", "P6", "P7"}  # receive h, c_a, c_s from params.cost
+ORACLES = {"P8"}  # best fixed k (FixedKGuard) chosen in hindsight per trace; kwargs: k_max
+
+
+@dataclass(frozen=True)
+class OracleSpec:
+    pid: str
+    k_max: int
 
 
 @dataclass(frozen=True)
@@ -21,6 +32,7 @@ class SimSpec:
     c_s: float
     h: float
     policies: tuple[tuple[str, tuple[tuple[str, Any], ...]], ...]  # (id, kwargs)
+    estimator: EstimatorConfig = EstimatorConfig()
 
     @property
     def run_until(self) -> float:
@@ -34,8 +46,20 @@ class SimSpec:
         starved; metrics score only requests with t_event <= horizon."""
         return replace(self.trace, refresh_until=self.run_until, arrivals_until=self.run_until)
 
+    def _make(self, pid: str, kw: dict):
+        if pid in ORACLES:
+            return OracleSpec(pid, int(kw.get("k_max", 50)))
+        if pid in COST_AWARE:
+            kw = {"h": self.h, "c_a": self.c_a, "c_s": self.c_s, **kw}
+        return POLICIES[pid](**kw)
+
     def build_policies(self) -> list:
-        return [POLICIES[pid](**dict(kw)) for pid, kw in self.policies]
+        """Policy objects, plus OracleSpec placeholders for hindsight oracles (handled by the runner)."""
+        return [self._make(pid, dict(kw)) for pid, kw in self.policies]
+
+    def make_estimators(self) -> Estimators:
+        """Fresh estimators for one run (they hold the observation window)."""
+        return Estimators(self.estimator, nominal_lam=self.trace.lam)
 
 
 def _strict(raw: dict, allowed: set[str], where: str) -> None:
@@ -47,7 +71,7 @@ def _strict(raw: dict, allowed: set[str], where: str) -> None:
 
 
 def parse_sim_spec(params: dict) -> SimSpec:
-    _strict(params, {"S", "cost", "rho", "rho_refresh", "trace", "policies"}, "params")
+    _strict(params, {"S", "cost", "rho", "rho_refresh", "trace", "policies", "estimator"}, "params")
     for key in ("S", "cost", "rho", "trace", "policies"):
         if key not in params:
             raise ValueError(f"params.{key} is required")
@@ -58,17 +82,22 @@ def parse_sim_spec(params: dict) -> SimSpec:
     if "deadline_tiers" in tr:
         tr["deadline_tiers"] = tuple(tuple(map(float, x)) for x in tr["deadline_tiers"])
     trace = TraceConfig(S=int(params["S"]), **tr)
+    est = dict(params.get("estimator", {}))
+    _strict(est, {f.name for f in fields(EstimatorConfig)}, "params.estimator")
     pols = []
     for p in params["policies"]:
         p = dict(p)
         pid = p.pop("id", None)
-        if pid not in POLICIES:
-            raise ValueError(f"unknown policy id {pid!r}; choose from {sorted(POLICIES)}")
-        POLICIES[pid](**p)  # validate kwargs now
+        if pid not in POLICIES and pid not in ORACLES:
+            raise ValueError(f"unknown policy id {pid!r}; choose from {sorted(POLICIES) + sorted(ORACLES)}")
+        if pid in ORACLES:
+            _strict(p, {"k_max"}, f"policy {pid}")
         pols.append((pid, tuple(sorted(p.items()))))
     spec = SimSpec(
         trace=trace, rho=float(params["rho"]), rho_refresh=float(params.get("rho_refresh", 0.0)),
         c_a=float(cost["c_a"]), c_s=float(cost["c_s"]), h=float(cost["h"]), policies=tuple(pols),
+        estimator=EstimatorConfig(**est),
     )
     spec.engine_params()  # validate
+    spec.build_policies()  # validate policy kwargs now
     return spec

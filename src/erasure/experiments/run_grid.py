@@ -15,9 +15,11 @@ from pathlib import Path
 import numpy as np
 
 from erasure.config import RunConfig, load_config, save_run
-from erasure.experiments.sim_config import parse_sim_spec
+from erasure.experiments.sim_config import OracleSpec, SimSpec, parse_sim_spec
 from erasure.metrics.core import compute_metrics
+from erasure.policies.proposed import FixedKGuard
 from erasure.stream.engine import simulate
+from erasure.stream.events import Trace
 from erasure.traces.generators import generate_trace
 from erasure.utils.seeding import split_seeds
 
@@ -29,6 +31,20 @@ def _mean(vals: list[float]) -> float:
     return float(a.mean()) if a.size else float("nan")
 
 
+def run_policy(spec: SimSpec, trace: Trace, pol) -> tuple[str, dict]:
+    """Metrics for one policy on one trace. Oracles (P8) search FixedKGuard(k), k = 1..k_max, in hindsight."""
+    eparams = spec.engine_params()
+    if isinstance(pol, OracleSpec):
+        best = None
+        for k in range(1, pol.k_max + 1):
+            m = compute_metrics(simulate(trace, FixedKGuard(k), eparams, profile=True), spec.h)
+            if best is None or m["total_cost"] < best[1]["total_cost"]:
+                best = (k, m)
+        return "P8-best-fixed-k", {**best[1], "P8_k": float(best[0])}
+    res = simulate(trace, pol, eparams, estimators=spec.make_estimators(), profile=True)
+    return pol.name, compute_metrics(res, spec.h)
+
+
 def run(cfg: RunConfig, output_dir: str | None = None) -> Path:
     spec = parse_sim_spec(cfg.params)
     tune, evals = split_seeds(cfg.seed, cfg.n_tune_seeds, cfg.n_eval_seeds)
@@ -36,12 +52,12 @@ def run(cfg: RunConfig, output_dir: str | None = None) -> Path:
     (run_dir / "seeds.json").write_text(json.dumps({"tune": tune, "eval": evals}, indent=2))
 
     rows: list[dict] = []
-    tcfg, eparams = spec.trace_config(), spec.engine_params()
+    tcfg = spec.trace_config()
     for seed in evals:
         trace = generate_trace(tcfg, seed)
         for pol in spec.build_policies():
-            m = compute_metrics(simulate(trace, pol, eparams), spec.h)
-            rows.append({"seed": seed, "policy": pol.name, **m})
+            name, m = run_policy(spec, trace, pol)
+            rows.append({"seed": seed, "policy": name, **m})
 
     keys = sorted({k for r in rows for k in r} - {"seed", "policy"})
     with open(run_dir / "metrics.csv", "w", newline="", encoding="utf-8") as fh:

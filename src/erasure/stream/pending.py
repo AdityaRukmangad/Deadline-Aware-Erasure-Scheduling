@@ -16,6 +16,7 @@ class PendingSet:
         self._live: set[int] = set()
         self._deadline_heap: list[tuple[float, int, Request]] = []
         self._event_heap: list[tuple[float, int, Request]] = []
+        self._sum_t_event = 0.0
 
     def __len__(self) -> int:
         return len(self._live)
@@ -25,6 +26,7 @@ class PendingSet:
             raise ValueError(f"request {r.req_id} already pending")
         self._by_shard.setdefault(r.shard, {})[r.req_id] = r
         self._live.add(r.req_id)
+        self._sum_t_event += r.t_event
         heapq.heappush(self._deadline_heap, (r.deadline, r.req_id, r))
         heapq.heappush(self._event_heap, (r.t_event, r.req_id, r))
 
@@ -41,6 +43,10 @@ class PendingSet:
         """Pending request with the smallest event time."""
         return self._top(self._event_heap)
 
+    def sum_t_event(self) -> float:
+        """Sum of event times of pending requests (exposure so far = n*now - sum)."""
+        return self._sum_t_event if self._live else 0.0
+
     def shards(self) -> frozenset[int]:
         return frozenset(self._by_shard)
 
@@ -55,6 +61,7 @@ class PendingSet:
                 out.extend(reqs.values())
         for r in out:
             self._live.discard(r.req_id)
+            self._sum_t_event -= r.t_event
         out.sort(key=lambda r: r.req_id)
         return out
 
@@ -70,6 +77,7 @@ class PendingSet:
             for r in take:
                 del reqs[r.req_id]
                 self._live.discard(r.req_id)
+                self._sum_t_event -= r.t_event
             if not reqs:
                 del self._by_shard[s]
             out.extend(take)

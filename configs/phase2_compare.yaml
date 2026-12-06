@@ -1,0 +1,29 @@
+# Phase 2 pilot: all policies, frequent refreshes (>= 1 per Δ). NOT a paper result (pilot seeds only).
+name: phase2_compare
+seed: 20261207
+n_eval_seeds: 10
+n_tune_seeds: 5
+output_dir: results
+params:
+  S: 20
+  cost: {c_a: 5.0, c_s: 1.0, h: 0.5}
+  rho: 0.14
+  rho_refresh: 0.5
+  estimator: {lam_window: 7.0, mu_window: 60.0, mu_prior: 0.0}
+  trace:
+    horizon: 365
+    lam: 2.0
+    arrival: poisson
+    targets: uniform
+    deadline_tiers: [[7.0, 1.0]]
+    refresh_rate: 0.3    # ~2 per Δ
+  policies:
+    - {id: P0}
+    - {id: P1, T: 3.0}
+    - {id: P2, k: 7}
+    - {id: P3}
+    - {id: P4}
+    - {id: P5}
+    - {id: P6, theta: 0.9}
+    - {id: P7}
+    - {id: P8, k_max: 40}

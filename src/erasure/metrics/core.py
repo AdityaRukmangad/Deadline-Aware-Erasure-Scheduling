@@ -16,10 +16,10 @@ from collections import Counter
 
 import numpy as np
 
-from erasure.policies.base import DEADLINE_GUARD, IMMEDIATE, PERIODIC, SIZE_THRESHOLD
+from erasure.policies.base import DEADLINE_GUARD, EXPOSURE_BALANCE, IMMEDIATE, PERIODIC, SIZE_THRESHOLD
 from erasure.stream.engine import RunResult
 
-ERASURE_REASONS = (DEADLINE_GUARD, IMMEDIATE, PERIODIC, SIZE_THRESHOLD)
+ERASURE_REASONS = (DEADLINE_GUARD, EXPOSURE_BALANCE, IMMEDIATE, PERIODIC, SIZE_THRESHOLD)
 
 
 def compute_metrics(res: RunResult, h: float) -> dict[str, float]:
@@ -74,6 +74,10 @@ def compute_metrics(res: RunResult, h: float) -> dict[str, float]:
         "cost_rate": (m1 + h * m4) / H,  # per day, comparable with theory g(k)
         "ledger_completeness": res.ledger.completeness(r.req_id for r in scored),
     }
+    if not math.isnan(res.decide_seconds) and res.n_decisions:
+        # M11: wall time per policy decision. Measured, not simulated, so only present when profiled and
+        # excluded from determinism checks. Fraction of retrain time needs real rho (Phase 3).
+        out["M11_us_per_decision"] = 1e6 * res.decide_seconds / res.n_decisions
     for reason in sorted(set(ERASURE_REASONS) | set(reasons)):
         out[f"M5_retrains_{reason}"] = float(reasons.get(reason, 0))
     return out

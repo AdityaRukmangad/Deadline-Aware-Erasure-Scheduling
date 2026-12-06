@@ -32,3 +32,12 @@
 - `run_grid`: paired design (all policies on the same trace per seed) → metrics.csv + summary.csv. Example config (30 seeds) runs in ~1 s.
 - Checks: P3 meets every deadline on 20 random Poisson/MMPP traces with two deadline tiers and refreshes; simulated P2(k) cost rate matches g(k) within 3% (k = 1, 3, 7, 12); P0 ≈ g(1). 462 tests pass.
 - Deferred to Phase 3 (needs real training): sharded SISA model and M9 erasure correctness.
+
+## 2026-12-06 — Phase 2 part 1 (estimators, P5–P8, renewal model)
+- `stream/estimators.py`: sliding-window λ̂ (7 d) and μ̂ (60 d) with prior pseudo-observation; `lam_bias` knob for M12. Updated on seen time; live outside policies.
+- `policies/proposed.py`: P5 (exact k*(λ̂) + guard), P6 (+ hold if 1−exp(−μ̂ s) ≥ θ, s = earliest deadline − ρ_R − now; self-wakes when the hold expires), P7 Greedy-D (exposure accrued ≥ c_a + c_s·|shards|; new reason code `exposure-balance`), FixedKGuard; P8 = best FixedKGuard k in hindsight per trace (runner-level oracle).
+- `theory/renewal.py`: numerical renewal-reward cost rate of the (k, T, μ) policy (spec P2; derivation is Goat's). Reduces to g(k) when T = ∞, μ = 0. **M10: matches simulation within 3% on 5 settings (unbiased over 8 seeds: +0.05%, −0.23%, SD 0.7%).**
+- M11: µs per policy decision (0.1–3 µs in pilot).
+- Tests: every guarded policy (P5, P6 θ∈{0.5,0.9}, P7, FixedKGuard) meets every deadline on 6 MMPP/Zipf/two-tier traces with refreshes.
+- **Pilot finding (10 seeds, refresh ≈ 2 per Δ; not a paper result):** P5 ≈ P6 (3.45/day) lose to P3 (3.24), P7 (3.24), P8 (3.12). Cause: g(k) ignores refreshes and the deadline cap (renewal-optimal k = 13 at μ = 0.3 vs 7; P8's hindsight k = 13.7), and θ = 0.9 almost never holds (hold prob ≈ 0.65 at a typical trigger). Proposed fix pending Goat's decision.
+- Not yet built (blocked on decisions): P*, M7, adversarial search, P9.
