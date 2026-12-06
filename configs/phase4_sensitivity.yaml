@@ -1,0 +1,21 @@
+# Phase 4 one-at-a-time sensitivity around base (λΔ 50, mmpp5, 0.3 refresh/Δ, c_a/c_s 5) (D21).
+name: phase4_sensitivity
+seed: 20261213
+n_eval_seeds: 30
+n_tune_seeds: 5
+output_dir: results
+params:
+  base: {S: 20, delta: 7.0, lam_delta: 50, arrival: mmpp5, refresh_per_delta: 0.3, c_a: 5.0, c_s: 1.0, h: 0.5}
+  sensitivity:
+    - {S: 5}
+    - {S: 10}
+    - {S: 50}
+    - {delta: 1.0}
+    - {delta: 30.0}
+    - {targets: zipf}
+    - {tiers: two}
+    - {rho_frac: 0.005}
+    - {rho_frac: 0.05}
+  standard_policies: true
+  m7_max_lam_delta: 50
+  m7_exact_max_lam_delta: 5

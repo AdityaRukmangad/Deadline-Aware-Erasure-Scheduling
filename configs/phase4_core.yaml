@@ -1,0 +1,20 @@
+# Phase 4 core factorial (D21): 81 cells, 30 eval + 5 tune seeds. Ablations: P5 count-only, P5 static-k, P6 (θ tuned).
+name: phase4_core
+seed: 20261213
+n_eval_seeds: 30
+n_tune_seeds: 5
+output_dir: results
+params:
+  base: {S: 20, delta: 7.0, c_s: 1.0, h: 0.5}
+  axes:
+    lam_delta: [5, 50, 500]
+    arrival: [poisson, mmpp5, mmpp20]
+    refresh_per_delta: [0.0, 0.3, 2.0]
+    c_a: [0.5, 5.0, 50.0]
+  standard_policies: true
+  extra_policies:
+    - {id: P5, trigger: count, name: P5-count}
+    - {id: P5, k_rule: static, name: P5-static-k}
+    - {id: P6, tune: {theta: [0.5, 0.7, 0.9]}}
+  m7_max_lam_delta: 50
+  m7_exact_max_lam_delta: 5

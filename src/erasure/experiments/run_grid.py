@@ -84,9 +84,15 @@ def tune_policies(spec: SimSpec, tune_traces: list[Trace]) -> list[dict]:
     return out
 
 
-def run(cfg: RunConfig, output_dir: str | None = None) -> Path:
+def run(cfg: RunConfig, output_dir: str | None = None, seed_set: str = "eval") -> Path:
+    """seed_set="tune" evaluates on the tuning seeds instead (used only for tuning experiments, e.g. choosing
+    the λ̂ window; never for reported results)."""
     spec = parse_sim_spec(cfg.params)
     tune, evals = split_seeds(cfg.seed, cfg.n_tune_seeds, cfg.n_eval_seeds)
+    if seed_set == "tune":
+        evals = tune
+    elif seed_set != "eval":
+        raise ValueError(f"seed_set must be 'eval' or 'tune', got {seed_set!r}")
     run_dir = save_run(cfg, output_dir)
     (run_dir / "seeds.json").write_text(json.dumps({"tune": tune, "eval": evals}, indent=2))
 

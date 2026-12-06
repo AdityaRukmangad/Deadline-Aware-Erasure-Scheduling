@@ -1,0 +1,16 @@
+# Phase 4: choose the λ̂ window for P5 on TUNING seeds only (D15 follow-up). Run with --seed-set tune.
+# Same base seed as the main grid, so these are exactly the main grid's tuning seeds.
+name: phase4_tune_lam_window
+seed: 20261213
+n_eval_seeds: 30
+n_tune_seeds: 5
+output_dir: results
+params:
+  base: {S: 20, delta: 7.0, c_a: 5.0, c_s: 1.0, h: 0.5}
+  axes:
+    lam_delta: [5, 50, 500]
+    arrival: [poisson, mmpp5, mmpp20]
+    refresh_per_delta: [0.0, 0.3, 2.0]
+    lam_window: [0.25, 0.5, 1.0, 2.0, 7.0]
+  standard_policies: false
+  extra_policies: [{id: P5}]
