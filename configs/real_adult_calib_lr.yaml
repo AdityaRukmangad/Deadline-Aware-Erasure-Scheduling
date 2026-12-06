@@ -1,0 +1,28 @@
+# Calibration run (decision (b)): Adult, learner lr, full pipeline (load+fit+validate+deploy).
+name: real_adult_calib_lr
+seed: 20261209
+n_eval_seeds: 1
+n_tune_seeds: 1
+output_dir: results
+params:
+  dataset: adult
+  records_per_day: 200     # ~226-day stream
+  W: 8000
+  S: 20
+  learner: lr
+  adwin_delta: 0.002
+  cooldown: 1.0
+  req_rate: 2.0            # erasure requests per day
+  delta: 7.0
+  rho: 0.14
+  rho_refresh: 0.5
+  c_a: 5.0
+  c_s: 1.0
+  h: 0.5
+  estimator: {lam_window: 1.0, mu_window: 60.0}
+  policies:
+    - {id: P0}
+    - {id: P3}
+    - {id: P5}
+    - {id: P7}
+  pipeline: {load_from_disk: true, validate_n: 2000, deploy: true}

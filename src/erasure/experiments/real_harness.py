@@ -38,6 +38,7 @@ from erasure.data.loaders import Dataset, load_acsincome, load_adult, load_cover
 from erasure.data.streams import RecordStream, build_stream
 from erasure.experiments.sim_config import POLICIES, COST_AWARE
 from erasure.metrics.core import compute_metrics
+from erasure.models.pipeline import PipelineConfig, RetrainPipeline
 from erasure.models.sisa import ShardedEnsemble, make_learner, shard_of
 from erasure.stream.drift import detect_refreshes
 from erasure.stream.engine import EngineParams, simulate
@@ -66,6 +67,7 @@ class RealSpec:
     h: float
     policies: list
     estimator: dict
+    pipeline: dict  # PipelineConfig fields; {} = defaults (load + validate + deploy)
 
 
 def parse_real_spec(p: dict) -> RealSpec:
@@ -73,7 +75,8 @@ def parse_real_spec(p: dict) -> RealSpec:
     unknown = set(p) - allowed
     if unknown:
         raise ValueError(f"unknown keys in params: {sorted(unknown)}")
-    d = {"dataset_kwargs": {}, "n_records": None, "adwin_delta": 0.002, "cooldown": 1.0, "estimator": {}, **p}
+    d = {"dataset_kwargs": {}, "n_records": None, "adwin_delta": 0.002, "cooldown": 1.0, "estimator": {},
+         "pipeline": {}, **p}
     return RealSpec(**d)
 
 
@@ -114,6 +117,34 @@ def make_requests(stream: RecordStream, refreshes: list[float], t0: float, spec:
             for (rid, t), s in zip(out, shards)]
 
 
+def adwin_consistency(errors: np.ndarray, times: np.ndarray, refreshes: list[float], t0: float,
+                      delta: float, cooldown: float) -> dict:
+    """D14 check: run ADWIN on the replayed model's prequential errors (erasure retrains included) and compare
+    its first detection in each segment with the scheduled refresh (found on the refresh-only model)."""
+    from river.drift import ADWIN
+
+    bounds = [t0] + sorted(refreshes)
+    shifts, missed = [], 0
+    for j in range(1, len(bounds)):
+        lo, hi = bounds[j - 1], bounds[j]
+        nxt = bounds[j + 1] if j + 1 < len(bounds) else float(times[-1]) if len(times) else hi
+        sel = (times > lo) & (times <= nxt)
+        det = ADWIN(delta=delta)
+        found = None
+        for e, t in zip(errors[sel], times[sel]):
+            det.update(int(e))
+            if det.drift_detected and t - lo >= cooldown:
+                found = float(t)
+                break
+        if found is None:
+            missed += 1
+        else:
+            shifts.append(found - hi)
+    return {"D14_segments": float(len(bounds) - 1), "D14_missed": float(missed),
+            "D14_mean_abs_shift_days": float(np.mean(np.abs(shifts))) if shifts else float("nan"),
+            "D14_max_abs_shift_days": float(np.max(np.abs(shifts))) if shifts else float("nan")}
+
+
 def _auc(y: np.ndarray, p: np.ndarray) -> float:
     from sklearn.metrics import roc_auc_score
 
@@ -124,6 +155,8 @@ def replay(ds: Dataset, stream: RecordStream, res, reqs: list[Request], t0: floa
     """Execute the engine's schedule on the real ensemble; return measured costs, M8, M9."""
     ens = ShardedEnsemble(S=spec.S, learner=make_learner(spec.learner), seed=seed)
     ens.fit_all(stream.window(t0, spec.W), ds.X, ds.y)
+    pipe = RetrainPipeline(ens, ds.X, ds.y, PipelineConfig(**spec.pipeline))
+    steps = []  # StepTimes per erasure retrain
     by_id = {r.req_id: r for r in reqs}
     events = sorted(res.retrains, key=lambda b: (b.start, 0 if b.kind == "refresh" else 1))
     completed: list[tuple[float, int, str]] = []  # (erasure time, record id, route), in execution order
@@ -131,7 +164,7 @@ def replay(ds: Dataset, stream: RecordStream, res, reqs: list[Request], t0: floa
     m9_checks = {"retrain": 0, "refresh-excluded": 0, "refresh-window": 0}
     erasure_costs = []  # (n_shards, cpu_s, sample_passes)
     refresh_cpu = 0.0
-    preds, ys = [], []
+    preds, ys, ts = [], [], []
     t_prev = t0
 
     def score_until(t: float) -> None:
@@ -140,27 +173,29 @@ def replay(ds: Dataset, stream: RecordStream, res, reqs: list[Request], t0: floa
         hi = int(np.searchsorted(stream.t_arrival, t, side="right"))
         if hi > lo:
             ids = stream.order[lo:hi]
-            preds.append(ens.predict_proba(ds.X[ids])); ys.append(ds.y[ids])
+            preds.append(ens.predict_proba(ds.X[ids])); ys.append(ds.y[ids]); ts.append(stream.t_arrival[lo:hi])
         t_prev = max(t_prev, t)
 
     for b in events:
         score_until(b.start)
         seen = {rid for rid, r in by_id.items() if r.t_seen <= b.start}
-        n_fits = len(ens.fits)
+        arrived = stream.arrived_by(b.start)
         if b.kind == "refresh":
             win = stream.window(b.start, spec.W)
-            ens.fit_all(win[~np.isin(win, list(seen))] if seen else win, ds.X, ds.y)
-            refresh_cpu += sum(f.cpu_seconds for f in ens.fits[n_fits:])
+            keep = win[~np.isin(win, list(seen))] if seen else win
+            sh = shard_of(keep, spec.S, seed)
+            refresh_cpu += pipe.retrain({s: keep[sh == s] for s in range(spec.S)}, arrived).cpu_total
             win_set = set(win.tolist())
             for rid in b.req_ids:
                 completed.append((b.end, rid, "refresh-excluded" if rid in win_set else "refresh-window"))
         else:
+            members = {}
             for s in b.shards:
                 keep = ens.members.get(s, np.empty(0, dtype=np.int64))
-                keep = keep[~np.isin(keep, list(seen))] if seen else keep
-                ens.fit_shard(s, keep, ds.X, ds.y)
-            new = ens.fits[n_fits:]
-            erasure_costs.append((len(b.shards), sum(f.cpu_seconds for f in new), sum(f.sample_passes for f in new)))
+                members[s] = keep[~np.isin(keep, list(seen))] if seen else keep
+            st = pipe.retrain(members, arrived)
+            steps.append(st)
+            erasure_costs.append((len(b.shards), st.cpu_total, st.sample_passes, st.wall_total))
             for rid in b.req_ids:
                 completed.append((b.end, rid, "retrain"))
         # M9 at completion: this event's requests are absent from every shard right after it runs
@@ -174,34 +209,63 @@ def replay(ds: Dataset, stream: RecordStream, res, reqs: list[Request], t0: floa
         if ens.contains(rid):
             m9_fail += 1
 
+    pipe.close()
     p = np.concatenate(preds) if preds else np.empty(0)
     y = np.concatenate(ys) if ys else np.empty(0)
+    tt = np.concatenate(ts) if ts else np.empty(0)
+    refreshes = sorted(b.start for b in res.retrains if b.kind == "refresh")
+    d14 = adwin_consistency(((p >= 0.5) != y).astype(np.int8), tt, refreshes, t0, spec.adwin_delta, spec.cooldown)
     out = {
         "M8_prequential_accuracy": float(np.mean((p >= 0.5) == y)) if len(y) else math.nan,
         "M8_prequential_auc": _auc(y, p) if len(y) else math.nan,
         "M9_failures": float(m9_fail),
         **{f"M9_checks_{k}": float(v) for k, v in m9_checks.items()},
-        "real_erasure_cpu_s": float(sum(c for _, c, _ in erasure_costs)),
-        "real_erasure_sample_passes": float(sum(sp for _, _, sp in erasure_costs)),
+        "real_erasure_cpu_s": float(sum(c[1] for c in erasure_costs)),
+        "real_erasure_sample_passes": float(sum(c[2] for c in erasure_costs)),
         "real_refresh_cpu_s": refresh_cpu,
         "real_erasure_retrains": float(len(erasure_costs)),
+        "real_erasure_wall_s": float(sum(c[3] for c in erasure_costs)),
+        **d14,
+        **{f"real_step_mean_{k}_s": float(np.mean([getattr(t, k) for t in steps])) if steps else math.nan
+           for k in ("load", "fit", "validate", "deploy")},
     }
     return {"metrics": out, "erasure_costs": erasure_costs}
 
 
-def calibrate(costs: list[tuple[int, float, float]]) -> dict:
-    """Least squares: cost per erasure retrain = a + b * n_shards (CPU s and sample-passes)."""
+def calibrate(costs: list[tuple]) -> dict:
+    """Least squares: cost per erasure retrain = a + b * n_shards, for CPU s, sample-passes and (if present) wall s.
+    Each cost tuple is (n_shards, cpu_s, sample_passes[, wall_s])."""
     if len(costs) < 3 or len({c[0] for c in costs}) < 2:
         return {"n": len(costs), "note": "not enough variation in #shards to calibrate"}
     x = np.array([c[0] for c in costs], dtype=float)
     A = np.column_stack([np.ones_like(x), x])
     out = {"n": len(costs)}
-    for j, name in ((1, "cpu_s"), (2, "sample_passes")):
+    names = ((1, "cpu_s"), (2, "sample_passes"), (3, "wall_s"))
+    for j, name in names[: len(costs[0]) - 1]:
         yv = np.array([c[j] for c in costs], dtype=float)
         coef, *_ = np.linalg.lstsq(A, yv, rcond=None)
         resid = yv - A @ coef
         r2 = 1 - resid.var() / yv.var() if yv.var() > 0 else math.nan
         out[name] = {"c_a": float(coef[0]), "c_s": float(coef[1]), "r2": float(r2)}
+    return out
+
+
+def m10_out_of_sample(costs_by_policy: dict[str, list[tuple]], fit_on: tuple[str, ...]) -> dict:
+    """Real-mode M10: calibrate (c_a, c_s) in CPU s on retrains of `fit_on` policies only, then predict each other
+    policy's total measured erasure CPU from its #shards per retrain. Returns relative errors."""
+    train = [c for p, cs in costs_by_policy.items() if any(p.startswith(f) for f in fit_on) for c in cs]
+    cal = calibrate(train)
+    if "cpu_s" not in cal:
+        return {"calibration": cal}
+    a, b = cal["cpu_s"]["c_a"], cal["cpu_s"]["c_s"]
+    out = {"calibration": cal, "fit_on": list(fit_on), "policies": {}}
+    for p, cs in costs_by_policy.items():
+        if not cs or any(p.startswith(f) for f in fit_on):
+            continue
+        measured = sum(c[1] for c in cs)
+        predicted = sum(a + b * c[0] for c in cs)
+        out["policies"][p] = {"measured_cpu_s": measured, "predicted_cpu_s": predicted,
+                              "rel_error": (predicted - measured) / measured if measured > 0 else float("nan")}
     return out
 
 
@@ -213,6 +277,7 @@ def run_real(cfg: RunConfig, output_dir: str | None = None) -> Path:
     (run_dir / "dataset.json").write_text(json.dumps({"name": ds.name, "shape": list(ds.X.shape), **ds.meta},
                                                     indent=2, default=str))
     rows, all_costs, scheds = [], [], {}
+    costs_by_policy: dict[str, list[tuple]] = {}
     for seed in evals:
         stream = build_stream(ds, spec.records_per_day, seed, spec.n_records)
         sched = detect_refreshes(ds, stream, spec.S, make_learner(spec.learner), seed, spec.W,
@@ -234,9 +299,11 @@ def run_real(cfg: RunConfig, output_dir: str | None = None) -> Path:
             sim_m = compute_metrics(res, spec.h)
             rep = replay(ds, stream, res, reqs, sched.t0, spec, seed)
             all_costs += rep["erasure_costs"]
+            costs_by_policy.setdefault(pol.name, []).extend(rep["erasure_costs"])
             rows.append({"seed": seed, "policy": pol.name, **sim_m, **rep["metrics"]})
     (run_dir / "schedules.json").write_text(json.dumps(scheds, indent=2))
     (run_dir / "calibration.json").write_text(json.dumps(calibrate(all_costs), indent=2))
+    (run_dir / "m10_real.json").write_text(json.dumps(m10_out_of_sample(costs_by_policy, ("P0", "P3")), indent=2))
     keys = sorted({k for r in rows for k in r} - {"seed", "policy"})
     with open(run_dir / "metrics.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["seed", "policy", *keys])

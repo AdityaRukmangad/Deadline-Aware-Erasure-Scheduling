@@ -46,7 +46,8 @@ def cell_config(lam_delta: int, arrival: str, refresh: str, seed: int, n_eval: i
     ]
     params = {
         "S": 20, "cost": {"c_a": 5.0, "c_s": 1.0, "h": 0.5}, "rho": round(0.02 * DELTA, 6), "rho_refresh": 0.5,
-        "estimator": {"lam_window": 7.0, "mu_window": 60.0, "mu_prior": 0.0},
+        # λ̂ window: EstimatorConfig default (D15: 1 d). Pilots dated 2026-12-06 pinned 7 d.
+        "estimator": {"mu_window": 60.0, "mu_prior": 0.0},
         "trace": {"horizon": horizon, "lam": lam, "targets": "uniform", "deadline_tiers": [[DELTA, 1.0]],
                   "refresh_rate": REFRESH[refresh], **ARRIVALS[arrival]},
         "policies": policies,

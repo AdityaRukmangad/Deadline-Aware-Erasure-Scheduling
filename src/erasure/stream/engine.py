@@ -69,6 +69,7 @@ class RunResult:
     ledger: Ledger = field(default_factory=Ledger)
     n_decisions: int = 0
     decide_seconds: float = math.nan  # total wall time inside policy.decide (M11); nan unless profiled
+    decide_latencies: list = field(default_factory=list)  # per-decision seconds (M11); empty unless profiled
 
 
 def simulate(trace: Trace, policy: Policy, params: EngineParams, estimators: Estimators | None = None,
@@ -148,7 +149,9 @@ def simulate(trace: Trace, policy: Policy, params: EngineParams, estimators: Est
         if profile:
             t0 = time.perf_counter()
             d = policy.decide(kind, view)
-            decide_time += time.perf_counter() - t0
+            dt = time.perf_counter() - t0
+            decide_time += dt
+            result.decide_latencies.append(dt)
         else:
             d = policy.decide(kind, view)
         result.n_decisions += 1

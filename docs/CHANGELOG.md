@@ -63,3 +63,11 @@
 - D13 hybrid trigger for P5/P6 (count k* or exposure balance); D14 harness design; D15 λ̂ window default 1 d (pilot-chosen; re-tune in Phase 4). Sweep rerun appended to `docs/pilots/quick_sweep_2026-12-06.md`.
 - `data/streams.py` (ordered timestamped streams: ACS by year, Adult age-quartile drift, Covertype file order), `stream/drift.py` (River ADWIN refreshes on the refresh-only model), `experiments/real_harness.py` (requests target in-window records; engine schedule replayed on the real SISA model; M8, M9 by route, CPU s / sample-passes, calibration by least squares).
 - Real pilot (Adult, LR, 2 seeds): M9 0 failures, accuracy within 0.05 pp of P0; **measured c_a ≈ 0** (fit-only), so real compute savings are small — c_a/c_s must be a swept scenario parameter. ADWIN found 0 refreshes on ACSIncome-WY (too small) → use a larger state.
+
+## 2026-12-06 — Phase 3: realistic c_a (b), cost-ratio sweep (a), M10/M11, D14 check
+- `models/pipeline.py`: retrain = per shard (load from disk + fit) + fixed (validate on held-out records + deploy via joblib), each step timed; disk path proven bit-identical to in-memory fit. Harness uses it for erasure retrains and refreshes (`params.pipeline`).
+- Calibration (`docs/pilots/calibration_2026-12-06.md`): measured c_a/c_s ≈ 1.0 (HGB), 3.3 (LR), 5.8 (RF); R² 0.94–0.996. Real erasure CPU vs P0: P5 −50…−76%; M9 0 failures for all learners.
+- `experiments/cost_ratio_sweep.py` (`docs/pilots/cost_ratio_sweep_2026-12-06.md`): savings vs P0 ≈ 0 at c_a = 0, −51…−73% at c_a/c_s = 5; vs best tuned P1/P2 ≈ 0 under Poisson for c_a ≤ 5, −9…−23% at 50 (λ̂ window pinned 7 d in this run).
+- M11 (`experiments/throughput.py`): replayed-log controller loop 10k–150k events/s; decision p99 < 10 µs (P3/P7/P9), 369 µs (P5, k* cache misses).
+- Real-mode M10 (`m10_out_of_sample`: calibrate on P0/P3, predict P5/P7/P9 CPU) and D14 ADWIN-consistency check added to the harness.
+- Sweeps no longer pin λ̂ window (use D15 default).

@@ -1,0 +1,30 @@
+# Real-training validation: ACSIncome, Georgia 2014-2018 (real year-to-year drift). Pilot seeds.
+name: real_acs_ga
+seed: 20261212
+n_eval_seeds: 2
+n_tune_seeds: 1
+output_dir: results
+params:
+  dataset: acsincome
+  dataset_kwargs: {states: [GA], years: [2014, 2015, 2016, 2017, 2018]}
+  records_per_day: 400
+  W: 20000
+  S: 20
+  learner: lr
+  adwin_delta: 0.002
+  cooldown: 1.0
+  req_rate: 2.0
+  delta: 7.0
+  rho: 0.14
+  rho_refresh: 0.5
+  c_a: 5.0
+  c_s: 1.0
+  h: 0.5
+  estimator: {lam_window: 1.0, mu_window: 60.0}
+  pipeline: {load_from_disk: true, validate_n: 2000, deploy: true}
+  policies:
+    - {id: P0}
+    - {id: P3}
+    - {id: P5}
+    - {id: P7}
+    - {id: P9}

@@ -22,7 +22,7 @@ def _ds(n=1500):
 
 SPEC = RealSpec(dataset="synthetic", dataset_kwargs={}, records_per_day=50.0, n_records=None, W=400, S=5,
                 learner="lr", adwin_delta=0.002, cooldown=1.0, req_rate=3.0, delta=3.0, rho=0.05, rho_refresh=0.2,
-                c_a=5.0, c_s=1.0, h=0.5, policies=[], estimator={})
+                c_a=5.0, c_s=1.0, h=0.5, policies=[], estimator={}, pipeline={})
 
 
 def test_stream_times_and_windows():
@@ -64,3 +64,42 @@ def test_calibration_recovers_linear_costs():
     cal = calibrate(costs)
     assert cal["cpu_s"]["c_a"] == pytest.approx(0.3, abs=0.01) and cal["cpu_s"]["c_s"] == pytest.approx(0.05, abs=0.002)
     assert cal["sample_passes"]["c_s"] == pytest.approx(900)
+
+
+def test_pipeline_retrain_matches_in_memory_fit_and_times_steps():
+    from erasure.models.pipeline import PipelineConfig, RetrainPipeline
+    from erasure.models.sisa import ShardedEnsemble, make_learner
+    ds = _ds()
+    ids = np.arange(800)
+    a = ShardedEnsemble(S=4, learner=make_learner("lr"), seed=5)
+    b = ShardedEnsemble(S=4, learner=make_learner("lr"), seed=5)
+    a.fit_all(ids, ds.X, ds.y)
+    b.fit_all(ids, ds.X, ds.y)
+    members = {1: a.members[1][5:], 3: a.members[3][2:]}
+    pipe = RetrainPipeline(a, ds.X, ds.y, PipelineConfig(load_from_disk=True, validate_n=200, deploy=True))
+    st = pipe.retrain(members, ids)
+    for s, m in members.items():
+        b.fit_shard(s, m, ds.X, ds.y)
+        assert np.array_equal(a.members[s], b.members[s])
+    assert np.array_equal(a.predict_proba(ds.X[:300]), b.predict_proba(ds.X[:300]))  # disk path is exact
+    assert st.n_shards == 2 and st.fit > 0 and st.validate > 0 and st.deploy > 0 and st.load > 0
+    pipe.close()
+
+
+def test_adwin_consistency_finds_known_change_point():
+    from erasure.experiments.real_harness import adwin_consistency
+    rng = make_rng(9)
+    times = np.arange(4000) / 100.0  # 40 days
+    err = np.where(times < 20.0, rng.random(4000) < 0.1, rng.random(4000) < 0.5).astype(np.int8)
+    out = adwin_consistency(err, times, refreshes=[20.0], t0=0.0, delta=0.002, cooldown=1.0)
+    assert out["D14_segments"] == 1.0 and out["D14_missed"] == 0.0  # one segment per scheduled refresh
+    assert out["D14_mean_abs_shift_days"] < 2.0  # detected within ~2 days of the true change at t = 20
+
+
+def test_m10_out_of_sample_uses_only_fit_policies():
+    from erasure.experiments.real_harness import m10_out_of_sample
+    lin = lambda k: (k, 0.2 + 0.1 * k, 0.0, 0.0)  # noqa: E731
+    costs = {"P0-immediate": [lin(1)] * 10, "P3-lazy": [lin(k) for k in (3, 5, 8, 2)], "P5-x": [lin(4), lin(6)]}
+    out = m10_out_of_sample(costs, ("P0", "P3"))
+    assert set(out["policies"]) == {"P5-x"}
+    assert out["policies"]["P5-x"]["rel_error"] == pytest.approx(0.0, abs=1e-9)

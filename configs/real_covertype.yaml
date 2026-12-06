@@ -1,0 +1,30 @@
+# Real-training validation: Covertype (file order = spatial drift), first 200k rows. Pilot seeds.
+name: real_covertype
+seed: 20261212
+n_eval_seeds: 2
+n_tune_seeds: 1
+output_dir: results
+params:
+  dataset: covertype
+  dataset_kwargs: {max_rows: 200000}
+  records_per_day: 1000
+  W: 20000
+  S: 20
+  learner: lr
+  adwin_delta: 0.002
+  cooldown: 1.0
+  req_rate: 2.0
+  delta: 7.0
+  rho: 0.14
+  rho_refresh: 0.5
+  c_a: 5.0
+  c_s: 1.0
+  h: 0.5
+  estimator: {lam_window: 1.0, mu_window: 60.0}
+  pipeline: {load_from_disk: true, validate_n: 2000, deploy: true}
+  policies:
+    - {id: P0}
+    - {id: P3}
+    - {id: P5}
+    - {id: P7}
+    - {id: P9}
