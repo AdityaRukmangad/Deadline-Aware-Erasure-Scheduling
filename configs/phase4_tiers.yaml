@@ -1,0 +1,16 @@
+# D23: deadline tiers as a factor (two tiers: 30% of requests have Δ/7, 70% have Δ). 30 eval seeds.
+name: phase4_tiers
+seed: 20261213
+n_eval_seeds: 30
+n_tune_seeds: 5
+output_dir: results
+params:
+  base: {S: 20, delta: 7.0, refresh_per_delta: 0.3, c_a: 5.0, c_s: 1.0, h: 0.5}
+  axes:
+    tiers: [single, two]
+    lam_delta: [5, 50, 500]
+    arrival: [poisson, mmpp5, mmpp20]
+  standard_policies: true
+  extra_policies:
+    - {id: P1, T: 3.5, name: P1-fixed}
+    - {id: P2, k: 10, name: P2-fixed}

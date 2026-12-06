@@ -33,7 +33,7 @@ def _mean(vals: list[float]) -> float:
     return float(a.mean()) if a.size else float("nan")
 
 
-def run_policy(spec: SimSpec, trace: Trace, pol) -> tuple[str, dict]:
+def run_policy(spec: SimSpec, trace: Trace, pol, report_dir=None) -> tuple[str, dict]:
     """Metrics for one policy on one trace. Oracles (P8) search FixedKGuard(k) over their k values, in hindsight."""
     eparams = spec.engine_params()
     if isinstance(pol, OracleSpec):
@@ -44,7 +44,11 @@ def run_policy(spec: SimSpec, trace: Trace, pol) -> tuple[str, dict]:
                 best = (k, m)
         return "P8-best-fixed-k", {**best[1], "P8_k": float(best[0])}
     res = simulate(trace, pol, eparams, estimators=spec.make_estimators(), profile=True)
-    return pol.name, compute_metrics(res, spec.h)
+    m = compute_metrics(res, spec.h)
+    if report_dir is not None:
+        from erasure.ledger.report import build_report, write_report
+        write_report(build_report(res, m, spec.h), report_dir, pol.name)
+    return pol.name, m
 
 
 def m7_ratio(spec: SimSpec, trace: Trace, pol, opt) -> float:
@@ -110,7 +114,7 @@ def run(cfg: RunConfig, output_dir: str | None = None, seed_set: str = "eval") -
                                   relax=bool(spec.m7.get("relax", False)), time_limit=spec.m7.get("time_limit"))
         for i, (pid, _, _) in enumerate(spec.policies):
             pol = spec.make_policy(pid, chosen[i]["kwargs"])
-            name, m = run_policy(spec, trace, pol)
+            name, m = run_policy(spec, trace, pol, report_dir=run_dir / "reports" if seed == evals[0] else None)
             tuned = {f"tuned_{k}": v for k, v in chosen[i]["kwargs"].items() if k in chosen[i]["tuned"]}
             if opt is not None:
                 m["M7_ratio"] = m7_ratio(spec, m7_trace, pol, opt)

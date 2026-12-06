@@ -37,6 +37,7 @@ from erasure.config import RunConfig, load_config, save_run
 from erasure.data.loaders import Dataset, load_acsincome, load_adult, load_covertype
 from erasure.data.streams import RecordStream, build_stream
 from erasure.experiments.sim_config import POLICIES, COST_AWARE
+from erasure.ledger.report import build_report, energy_block, write_report
 from erasure.metrics.core import compute_metrics
 from erasure.models.pipeline import PipelineConfig, RetrainPipeline
 from erasure.models.sisa import ShardedEnsemble, make_learner, shard_of
@@ -69,6 +70,7 @@ class RealSpec:
     estimator: dict
     pipeline: dict  # PipelineConfig fields; {} = defaults (load + validate + deploy)
     threads: int  # BLAS/OpenMP threads; 1 = stable CPU timing (spinning worker threads inflate process_time)
+    energy: dict  # {"watts_per_core": float|None, "grid_g_co2_per_kwh": float|None} (D24; null = not reported)
 
 
 def parse_real_spec(p: dict) -> RealSpec:
@@ -77,7 +79,7 @@ def parse_real_spec(p: dict) -> RealSpec:
     if unknown:
         raise ValueError(f"unknown keys in params: {sorted(unknown)}")
     d = {"dataset_kwargs": {}, "n_records": None, "adwin_delta": 0.002, "cooldown": 1.0, "estimator": {},
-         "pipeline": {}, "threads": 1, **p}
+         "pipeline": {}, "threads": 1, "energy": {}, **p}
     return RealSpec(**d)
 
 
@@ -199,11 +201,14 @@ def replay(ds: Dataset, stream: RecordStream, res, reqs: list[Request], t0: floa
             erasure_costs.append((len(b.shards), st.cpu_total, st.sample_passes, st.wall_total))
             for rid in b.req_ids:
                 completed.append((b.end, rid, "retrain"))
-        # M9 at completion: this event's requests are absent from every shard right after it runs
-        for _, rid, route in completed[len(completed) - len(b.req_ids):]:
+        # M9 at completion: this event's requests are absent from every shard right after it runs;
+        # E2: a passing check is written to the ledger as a 'verified' entry
+        for t_done, rid, route in completed[len(completed) - len(b.req_ids):]:
             m9_checks[route] += 1
             if ens.contains(rid):
                 m9_fail += 1
+            else:
+                res.ledger.append(t_done, rid, "verified", f"absent from all shards;route={route}")
     score_until(float(stream.t_arrival[-1]))
     for _, rid, route in completed:  # persistence: still absent at the end of the stream
         m9_checks[route] += 1
@@ -227,6 +232,9 @@ def replay(ds: Dataset, stream: RecordStream, res, reqs: list[Request], t0: floa
         "real_erasure_retrains": float(len(erasure_costs)),
         "real_erasure_wall_s": float(sum(c[3] for c in erasure_costs)),
         **d14,
+        "E2_chain_ok": float(res.ledger.verify()[0]),
+        "E2_completeness_verified": res.ledger.completeness([r.req_id for r in reqs if r.t_event <= res.trace.horizon],
+                                                            require_verified=True),
         **{f"real_step_mean_{k}_s": float(np.mean([getattr(t, k) for t in steps])) if steps else math.nan
            for k in ("load", "fit", "validate", "deploy")},
     }
@@ -296,6 +304,7 @@ def _run_real(cfg: RunConfig, spec: RealSpec, output_dir: str | None) -> Path:
         eparams = EngineParams(spec.rho, spec.rho_refresh, spec.c_a, spec.c_s, run_until=horizon + spec.delta + 1)
         scheds[seed] = {"t0": sched.t0, "refreshes": sched.refresh_starts, "n_requests": len(reqs),
                         "prequential_error_refresh_only": sched.prequential_error}
+        seed_runs = []
         for p in spec.policies:
             p = dict(p)
             pid = p.pop("id")
@@ -309,6 +318,13 @@ def _run_real(cfg: RunConfig, spec: RealSpec, output_dir: str | None) -> Path:
             all_costs += rep["erasure_costs"]
             costs_by_policy.setdefault(pol.name, []).extend(rep["erasure_costs"])
             rows.append({"seed": seed, "policy": pol.name, **sim_m, **rep["metrics"]})
+            seed_runs.append((pol.name, res, sim_m, rep["metrics"]))
+        p0_cpu = next((m["real_erasure_cpu_s"] for n, _, _, m in seed_runs if n.startswith("P0")), None)
+        for name, res, sim_m, real_m in seed_runs:
+            erased = sum(1 for o in res.outcomes.values() if o.via)
+            en = energy_block(real_m["real_erasure_cpu_s"], erased, p0_cpu, spec.energy.get("watts_per_core"),
+                              spec.energy.get("grid_g_co2_per_kwh"))
+            write_report(build_report(res, sim_m, spec.h, en), run_dir / "reports", f"seed{seed}_{name}")
     (run_dir / "schedules.json").write_text(json.dumps(scheds, indent=2))
     (run_dir / "calibration.json").write_text(json.dumps(calibrate(all_costs), indent=2))
     (run_dir / "m10_real.json").write_text(json.dumps(m10_out_of_sample(costs_by_policy, ("P0", "P3")), indent=2))
