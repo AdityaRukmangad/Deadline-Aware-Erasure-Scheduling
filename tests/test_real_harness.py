@@ -22,7 +22,7 @@ def _ds(n=1500):
 
 SPEC = RealSpec(dataset="synthetic", dataset_kwargs={}, records_per_day=50.0, n_records=None, W=400, S=5,
                 learner="lr", adwin_delta=0.002, cooldown=1.0, req_rate=3.0, delta=3.0, rho=0.05, rho_refresh=0.2,
-                c_a=5.0, c_s=1.0, h=0.5, policies=[], estimator={}, pipeline={})
+                c_a=5.0, c_s=1.0, h=0.5, policies=[], estimator={}, pipeline={}, threads=1)
 
 
 def test_stream_times_and_windows():

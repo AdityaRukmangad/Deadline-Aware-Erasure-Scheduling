@@ -68,6 +68,7 @@ class RealSpec:
     policies: list
     estimator: dict
     pipeline: dict  # PipelineConfig fields; {} = defaults (load + validate + deploy)
+    threads: int  # BLAS/OpenMP threads; 1 = stable CPU timing (spinning worker threads inflate process_time)
 
 
 def parse_real_spec(p: dict) -> RealSpec:
@@ -76,7 +77,7 @@ def parse_real_spec(p: dict) -> RealSpec:
     if unknown:
         raise ValueError(f"unknown keys in params: {sorted(unknown)}")
     d = {"dataset_kwargs": {}, "n_records": None, "adwin_delta": 0.002, "cooldown": 1.0, "estimator": {},
-         "pipeline": {}, **p}
+         "pipeline": {}, "threads": 1, **p}
     return RealSpec(**d)
 
 
@@ -270,7 +271,14 @@ def m10_out_of_sample(costs_by_policy: dict[str, list[tuple]], fit_on: tuple[str
 
 
 def run_real(cfg: RunConfig, output_dir: str | None = None) -> Path:
+    from threadpoolctl import threadpool_limits
+
     spec = parse_real_spec(cfg.params)
+    with threadpool_limits(limits=spec.threads):
+        return _run_real(cfg, spec, output_dir)
+
+
+def _run_real(cfg: RunConfig, spec: RealSpec, output_dir: str | None) -> Path:
     _, evals = split_seeds(cfg.seed, cfg.n_tune_seeds, cfg.n_eval_seeds)
     run_dir = save_run(cfg, output_dir)
     ds = load_dataset(spec.dataset, spec.dataset_kwargs)
