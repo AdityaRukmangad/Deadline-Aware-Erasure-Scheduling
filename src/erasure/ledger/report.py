@@ -36,7 +36,8 @@ def energy_block(cpu_s: float | None, n_erased: int, p0_cpu_s: float | None = No
 def build_report(res, metrics: dict, h: float, energy: dict | None = None) -> dict:
     ok, bad = res.ledger.verify()
     reasons = Counter(b.reason for b in res.retrains)
-    erased = sum(1 for o in res.outcomes.values() if o.via)
+    H = res.trace.horizon  # same scoring window as the metrics (cool-down traffic excluded)
+    erased = sum(1 for o in res.outcomes.values() if o.via and o.request.t_event <= H)
     return {
         "policy": res.policy,
         "requests": int(metrics["n_requests"]),

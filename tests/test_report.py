@@ -37,3 +37,9 @@ def test_energy_needs_supplied_factors_for_kwh():
     assert "kwh" not in energy_block(10.0, 5)
     e = energy_block(3600.0, 10, None, watts_per_core=10.0, grid_g_co2_per_kwh=100.0)
     assert e["kwh"] == pytest.approx(0.01) and e["g_co2e"] == pytest.approx(1.0)
+
+
+def test_erased_count_uses_scoring_window():
+    res, m = _run(LazyDeadline())
+    rep = build_report(res, m, 0.5)
+    assert rep["erased_requests"] <= rep["requests"]
