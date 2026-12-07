@@ -1,7 +1,7 @@
 # Phase 4 compute-vs-exposure Pareto over the normative exposure weight h (spec section 8) (D21).
 name: phase4_pareto_h
 seed: 20261213
-n_eval_seeds: 10  # D22: reduced from 30 for runtime; first 10 of the 30 evaluation seeds
+n_eval_seeds: 30  # D25: restored to 30 (supersedes D22)
 n_tune_seeds: 5
 output_dir: results
 params:

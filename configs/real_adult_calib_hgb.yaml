@@ -1,7 +1,7 @@
 # Calibration run (decision (b)): Adult, learner hgb, full pipeline (load+fit+validate+deploy).
 name: real_adult_calib_hgb
 seed: 20261209
-n_eval_seeds: 1
+n_eval_seeds: 5  # D25: spec validation grid (5-10 seeds); prefix-stable, includes earlier seeds
 n_tune_seeds: 1
 output_dir: results
 params:

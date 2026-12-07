@@ -1,7 +1,7 @@
 # Real-training validation: Covertype (file order = spatial drift), first 200k rows. Pilot seeds.
 name: real_covertype
 seed: 20261212
-n_eval_seeds: 2
+n_eval_seeds: 5  # D25: spec validation grid (5-10 seeds); prefix-stable, includes earlier seeds
 n_tune_seeds: 1
 output_dir: results
 params:

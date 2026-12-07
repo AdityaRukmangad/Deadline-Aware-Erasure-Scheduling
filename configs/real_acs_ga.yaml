@@ -1,7 +1,7 @@
 # Real-training validation: ACSIncome, Georgia 2014-2018 (real year-to-year drift). Pilot seeds.
 name: real_acs_ga
 seed: 20261212
-n_eval_seeds: 2
+n_eval_seeds: 5  # D25: spec validation grid (5-10 seeds); prefix-stable, includes earlier seeds
 n_tune_seeds: 1
 output_dir: results
 params:
