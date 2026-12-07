@@ -1,7 +1,7 @@
 {
-  "git_commit": "75272d2bfca3a26d5f3bfabdcf96abca3126b6dc",
-  "git_dirty": true,
-  "timestamp_utc": "2026-12-06T23:01:23+00:00",
+  "git_commit": "9af1ab92685ebd79db1041b3071c706c047436a0",
+  "git_dirty": false,
+  "timestamp_utc": "2026-12-07T05:21:34+00:00",
   "python": "3.13.18",
   "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
   "packages": {

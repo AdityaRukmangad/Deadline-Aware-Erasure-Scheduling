@@ -42,6 +42,9 @@ def summarise(run_dir: Path) -> dict:
         "M9_failures_total": float(sum(f(r, "M9_failures") for r in rows)),
         "max_violation_guarded": max(v["M3_sla_violation_rate"] for p, v in per.items() if not p.startswith("P0")),
         "D14_mean_shift_days": float(np.nanmean([v["D14_mean_abs_shift_days"] for v in per.values()])),
+        "D14_max_shift_days": float(np.nanmax([f(r, "D14_max_abs_shift_days") for r in rows])),
+        "D14_missed": float(sum(f(r, "D14_missed") for r in rows if r["policy"].startswith("P5"))),
+        "D14_segments": float(sum(f(r, "D14_segments") for r in rows if r["policy"].startswith("P5"))),
         "E2_all_chains_ok": all(v["E2_chain_ok"] == 1.0 for v in per.values()),
         "E2_min_completeness_verified": min(v["E2_completeness_verified"] for v in per.values()),
     }

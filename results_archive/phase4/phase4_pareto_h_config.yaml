@@ -1,6 +1,6 @@
 name: phase4_pareto_h
 seed: 20261213
-n_eval_seeds: 10
+n_eval_seeds: 30
 n_tune_seeds: 5
 output_dir: results
 params:

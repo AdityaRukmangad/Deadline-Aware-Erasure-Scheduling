@@ -14,14 +14,14 @@ All phases (0–6) are built, run and committed on `claude/dazzling-ptolemy-ntex
 - P5 vs best tuned periodic/threshold: median −3.7% (≥ 15% in only 12/81 cells). vs P8 hindsight-best fixed k: median −2.2% (better in 49/81). vs Greedy-D / MLAP: ≈ tie.
 - **Two deadline tiers: −18% vs best tuned — but Greedy-D ties P5 there.** The gain is adaptivity, not the renewal threshold specifically.
 - **H2 (hold rule) and H5 (bursts cause violations) are not supported.** The paper says so.
-- Real-mode cost model: out-of-sample error ≤ 6.7% on Adult/ACS; worse on Covertype (−18% for P5) where refreshes absorb nearly all requests.
+- Real-mode cost model (5 seeds): out-of-sample error ≤ 4.8% on every dataset. **The refresh-only drift-detection simplification is not negligible on every seed** (up to 12.6 d shift; 1 of 15 detections missed for Adult-LR) — stated in the paper.
 
 ## Decisions I made without you (all in `docs/decisions.md`, marked CC)
 | ID | Decision | Revisit if… |
 |---|---|---|
 | D20 | λ̂ window 0.5 d (chosen on tuning seeds) | you want a different selection rule |
 | D21 | reduced grid design (core factorial + one-at-a-time) | a reviewer asks for the full factorial |
-| D22 | non-core grids at 10 seeds | you want 30 everywhere (~1.5 h) |
+| D22 | (superseded by D25: everything now at 30 seeds; real mode at 5) | — |
 | D23 | tiers grid + practice baselines (P1 T = Δ/2, P2 k = 10) | you prefer other practice settings |
 | D24 | energy = CPU-seconds; no kWh/CO₂e unless you supply sourced factors | you want CO₂e in the paper |
 

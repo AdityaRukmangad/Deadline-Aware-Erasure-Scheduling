@@ -17,6 +17,10 @@ def pct(x: float, signed: bool = True, d: int = 1) -> str:
     return f"{100 * x:+.{d}f}" if signed else f"{100 * x:.{d}f}"
 
 
+def names_ds(d: str) -> str:
+    return {"adult": "Adult", "acsincome": "ACSIncome", "covertype": "Covertype"}.get(d, d)
+
+
 def macros(h: dict, real: list[dict], m11: dict, n: dict) -> dict[str, str]:
     c = h["core"]
     t = h.get("tiers", {})
@@ -57,7 +61,7 @@ def macros(h: dict, real: list[dict], m11: dict, n: dict) -> dict[str, str]:
     cov = [r for r in real if r["dataset"] == "covertype"]
     ratios = [r["calibration_cpu"]["c_a"] / r["calibration_cpu"]["c_s"] for r in real if r["calibration_cpu"]]
     good_ratios = [r["calibration_cpu"]["c_a"] / r["calibration_cpu"]["c_s"] for r in ad_acs if r["calibration_cpu"]]
-    m10 = [abs(v) for r in ad_acs for v in r["m10_out_of_sample"].values()]
+    m10 = [abs(v) for r in real for v in r["m10_out_of_sample"].values()]
     m10c = [v for r in cov for v in r["m10_out_of_sample"].values()]
     save = [v for r in real for p, v in r["cpu_saving_vs_P0"].items() if p.startswith("P5")]
     m.update({
@@ -66,7 +70,11 @@ def macros(h: dict, real: list[dict], m11: dict, n: dict) -> dict[str, str]:
         "RrealMtenCov": (f"{100 * min(m10c):+.0f} to {100 * max(m10c):+.0f}") if m10c else "?",
         "RrealSaveMin": f"{100 * min(save):.0f}", "RrealSaveMax": f"{100 * max(save):.0f}",
         "RrealAccSpread": f"{max(r['accuracy_spread_pp'] for r in real):.2f}",
-        "RrealDfourteen": f"{max(r['D14_mean_shift_days'] for r in real if r['dataset'] == 'adult'):.2f}",
+        "RrealDfourteen": f"{max(r['D14_mean_shift_days'] for r in real):.1f}",
+        "RrealDfourteenMax": f"{max(r['D14_max_shift_days'] for r in real):.1f}",
+        "RrealDfourteenMissDesc": "; ".join(
+            f"{r['D14_missed']:.0f} of {r['D14_segments']:.0f} segments for {names_ds(r['dataset'])} with {r['learner'].upper()}"
+            for r in real if r["D14_missed"] > 0) or "none",
         "RmelevenPfive": f"{m11['policies']['P5-proposed-A']['decision_us_p99']:.0f}",
         "RmelevenOthers": f"{max(v['decision_us_p99'] for k, v in m11['policies'].items() if not k.startswith('P5')):.0f}",
     })

@@ -86,3 +86,9 @@
 - D23 grids: deadline tiers (18 cells × 30 seeds) and untuned practice baselines (81 cells × 30 seeds), archived. Two tiers: P5 −18.3% (median) vs best tuned; **P7 ties P5** there. H5 not supported: fixed-k violations come from sparse traffic, not bursts (highest under Poisson).
 - Phase 5: hash-chained ledger (SHA-256; edit/delete/reorder/forged-hash tests), `verified` entries from real-mode M9 checks, per-run compliance reports (E1–E4; written by both runners), energy as measured CPU-s per erased request + saving vs P0 (D24), Streamlit demo (`app/streamlit_app.py`, logic in `erasure/demo.py`, headless test), demo deps pinned in `requirements-demo.txt`.
 - Phase 6: paper draft `paper/main.tex` (+ `sections/`), every number generated from result files by `erasure.viz.paper_numbers` into `paper/generated/`; pipeline figure; bibliography extended with verified tool/data entries (River, ADWIN, folktables, scikit-learn, HiGHS, survey). Goat-owned sections boxed as drafts. README rewritten.
+
+## 2026-12-07 — D25 reruns (real mode 5 seeds; secondary grids 30 seeds); deck v2
+- Secondary grids at 30 seeds: sensitivity margins P5 vs best tuned −1.8…−4.4% (two tiers −18.3%); M12 worst 7.4%. Directions unchanged.
+- Real mode 5 seeds: M10 out of sample ≤ 4.8% on every dataset (Covertype now +3…+5%; the −18% at 2 seeds did not hold); c_a/c_s 2.3–5.6; P5 CPU −70…−97% vs P0; M9 0 failures.
+- **Changed conclusion:** the D14 refresh-only simplification is not negligible on every seed (up to 12.6 d shift; 1 of 15 detections missed for Adult-LR). Paper text and threats updated; `real_summary` now records max shift and missed detections.
+- Deck v2: slide 9 flowchart redrawn for the final policy (hold removed), slide 4 novelty box updated.
