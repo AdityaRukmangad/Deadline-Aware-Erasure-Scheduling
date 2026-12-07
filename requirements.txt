@@ -15,7 +15,7 @@ joblib==1.6.0
 threadpoolctl==3.8.0
 # Phase 4 figures (spec viz/): matplotlib + its dependencies, pinned
 matplotlib==3.11.2
-contourpy==1.4.0
+contourpy==1.3.3  # 1.4 needs Python >= 3.12
 cycler==0.12.1
 fonttools==4.69.1
 kiwisolver==1.5.1
