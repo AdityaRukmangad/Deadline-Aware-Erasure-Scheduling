@@ -99,10 +99,10 @@ def table_hypotheses(h: dict, mac: dict) -> str:
         ("O7", r"$\le$10\% degradation, $\hat\lambda$ error $\pm$50\%", f"worst {mac['RmtwelveWorst']}\\%", "met"),
     ]
     body = "\n".join(f"{a} & {b} & {r} & {v} \\\\" for a, b, r, v in rows)
-    return ("\\begin{table}[t]\\centering\\small\n\\caption{Hypotheses and objectives (core grid: "
+    return ("\\begin{widetable}\\centering\\small\n\\caption{Hypotheses and objectives (core grid: "
             f"{mac['RcoreCells']} cells $\\times$ {mac['RcoreSeeds']} seeds; paired Wilcoxon, Holm).}}\\label{{tab:hyp}}\n"
-            "\\resizebox{\\linewidth}{!}{\\begin{tabular}{llll}\\toprule\nID & Target & Result & Verdict\\\\\\midrule\n" + body +
-            "\n\\bottomrule\\end{tabular}}\\end{table}\n")
+            "\\begin{adjustbox}{max width=\\linewidth}\\begin{tabular}{llll}\\toprule\nID & Target & Result & Verdict\\\\\\midrule\n" + body +
+            "\n\\bottomrule\\end{tabular}\\end{adjustbox}\\end{widetable}\n")
 
 
 def table_tiers(tiers_md: Path) -> str:
@@ -114,10 +114,10 @@ def table_tiers(tiers_md: Path) -> str:
         vbt = vbt.split(" ")[0].replace("%", "\\%") + ("$^*$" if "✓" in vbt else "")
         vp7 = vp7.split(" ")[0].replace("%", "\\%") + ("$^*$" if "✓" in vp7 else "")
         out.append(f"{tier} & {ld} & {arr} & {p5} & {bt} & {p7} & {vbt} & {vp7} \\\\")
-    return ("\\begin{table}[t]\\centering\\small\n\\caption{Single vs.\\ two deadline tiers: cost per day (30 seeds). "
-            "$^*$ Holm-adjusted Wilcoxon $p<0.05$.}\\label{tab:tiers}\n\\begin{tabular}{lllrrrrr}\\toprule\n"
+    return ("\\begin{table}[!t]\\centering\\footnotesize\n\\caption{Single vs.\\ two deadline tiers: cost per day (30 seeds). "
+            "$^*$ Holm-adjusted Wilcoxon $p<0.05$.}\\label{tab:tiers}\n\\begin{adjustbox}{max width=\\linewidth}\\begin{tabular}{lllrrrrr}\\toprule\n"
             "tiers & $\\lambda\\Delta$ & arrivals & P5 & best tuned & P7 & P5 vs tuned & P5 vs P7\\\\\\midrule\n"
-            + "\n".join(out) + "\n\\bottomrule\\end{tabular}\\end{table}\n")
+            + "\n".join(out) + "\n\\bottomrule\\end{tabular}\\end{adjustbox}\\end{table}\n")
 
 
 def table_real(real: list[dict]) -> str:
@@ -130,12 +130,12 @@ def table_real(real: list[dict]) -> str:
         p5 = next((v for p, v in r["cpu_saving_vs_P0"].items() if p.startswith("P5")), float("nan"))
         out.append(f"{names.get(r['dataset'], r['dataset'])} & {r['learner'].upper()} & {r['seeds']} & {r['refreshes_per_seed']:.0f} & "
                    f"{ratio} & {m10} & {100 * p5:.0f}\\% & {r['M9_failures_total']:.0f} & {r['accuracy_spread_pp']:.2f} \\\\")
-    return ("\\begin{table}[t]\\centering\\small\n\\caption{Real SISA retraining. Ratio $c_a/c_s$ from CPU-time calibration; M10 = out-of-sample "
+    return ("\\begin{widetable}\\centering\\small\n\\caption{Real SISA retraining. Ratio $c_a/c_s$ from CPU-time calibration; M10 = out-of-sample "
             "error (\\%) of the cost model calibrated on P0+P3 for P5/P7/P9; saving = P5 erasure CPU below P0; M9 = records "
             "found in the model after erasure; accuracy spread across policies in percentage points.}\\label{tab:real}\n"
-            "\\resizebox{\\linewidth}{!}{\\begin{tabular}{llrrrlrrr}\\toprule\n"
+            "\\begin{adjustbox}{max width=\\linewidth}\\begin{tabular}{llrrrlrrr}\\toprule\n"
             "Data & Learner & Seeds & Refreshes & $c_a/c_s$ & M10 (\\%) & Saving & M9 & Acc.\\ spread\\\\\\midrule\n"
-            + "\n".join(out) + "\n\\bottomrule\\end{tabular}}\\end{table}\n")
+            + "\n".join(out) + "\n\\bottomrule\\end{tabular}\\end{adjustbox}\\end{widetable}\n")
 
 
 def main(argv: list[str] | None = None) -> int:

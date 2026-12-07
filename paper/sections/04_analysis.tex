@@ -1,5 +1,5 @@
 \section{Analysis}\label{sec:analysis}
-\goatdraft{Proofs and derivations below are written from the implementation in \texttt{src/erasure/theory/} and its tests; the numerical checks are exact, but the mathematical write-up (Proposition~1 proof, Proposition~2 derivation) must be verified by Goat before submission.}
+\goatnote{Proofs and derivations below are written from the implementation in \texttt{src/erasure/theory/} and its tests; the numerical checks are exact, but the mathematical write-up (Proposition~1 proof, Proposition~2 derivation) must be verified by Goat before submission.}
 
 \subsection{Threshold policies without deadline or refreshes}
 With $k$ requests on uniformly random shards, the expected number of distinct shards hit is $D(k)=S\bigl(1-(1-1/S)^k\bigr)$. A policy that retrains at the $k$-th pending request has cycles of mean length $k/\lambda$, and its long-run cost per day is
@@ -19,8 +19,10 @@ Consider the policy that opens a cycle at the first pending request and closes i
 \begin{proposition}\label{prop:renewal}
 Let $\alpha=\lambda+\mu$, $P(n,x)$ the regularised lower incomplete gamma function, $w_n=\lambda^n/\alpha^{n+1}\,P(n+1,\alpha T)$ and $\pi_n=e^{-\lambda T}(\lambda T)^n/n!\cdot e^{-\mu T}$. Then
 \begin{align*}
-\mathbb{E}[\tau]&=\textstyle\sum_{n=0}^{k-2} w_n,\qquad \mathbb{E}[\text{exposure}]=\sum_{n=0}^{k-2}(1+n)\,w_n,\\
-\Pr[\text{close at }G]&=(\lambda/\alpha)^{k-1}P(k-1,\alpha T),\qquad \Pr[\text{close at }T,\ 1+n\text{ requests}]=\pi_n\ (n\le k-2),
+\mathbb{E}[\tau]&=\textstyle\sum_{n=0}^{k-2} w_n,\\
+\mathbb{E}[\text{exposure}]&=\textstyle\sum_{n=0}^{k-2}(1+n)\,w_n,\\
+\Pr[\text{close at }G]&=(\lambda/\alpha)^{k-1}P(k-1,\alpha T),\\
+\Pr[\text{close at }T,\ 1+n\text{ requests}]&=\pi_n\quad (n\le k-2),
 \end{align*}
 and the expected cycle cost is $c_a(\Pr[G]+\sum_n\pi_n)+c_s(\Pr[G]D(k)+\sum_n\pi_n D(1+n))+h\,\mathbb{E}[\text{exposure}]$.
 \end{proposition}
@@ -30,7 +32,7 @@ $\mathbb{E}[\tau]=\int_0^T\Pr[N(t)<k-1]e^{-\mu t}dt$ and $\mathbb{E}[\text{expos
 For $T=\infty,\mu=0$ the rate reduces to~\eqref{eq:gk}. The closed form matches numerical quadrature to $10^{-14}$, costs $O(k)$ for the whole curve $k=1,\dots,K$, and matches discrete-event simulation within 3\% (unbiased over seeds) on all settings tested (M10). With the worked-example parameters, the cap leaves $k^*=7$ but refreshes at $\mu=0.3$/day raise it to 13 (Fig.~\ref{fig:gk}); the best fixed $k$ found in hindsight by simulation was 13.7 on average.
 
 \begin{figure}[t]\centering
-\includegraphics[width=0.55\linewidth]{figures/gk_curve.pdf}
+\includegraphics[width=\singlefigwidth]{figures/gk_curve.pdf}
 \caption{Cost per day of threshold policies (worked example). Refreshes make larger batches optimal; the deadline cap flattens the curve once batches are cut by the deadline.}\label{fig:gk}
 \end{figure}
 

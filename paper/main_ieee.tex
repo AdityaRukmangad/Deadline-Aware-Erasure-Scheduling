@@ -1,0 +1,122 @@
+%% IEEE Computer Society journal version (target: IEEE Transactions on Knowledge and Data Engineering).
+%% Same section sources as main.tex. Build:  make paper-ieee   (draft: main_ieee.pdf; submission: main_ieee_submission.pdf)
+%% Draft build shows Goat's notes (yellow) and [VERIFY] tags (red); the submission build hides notes and tags
+%% and uses refs_submission.bib (VERIFY notes stripped). Unresolved content drafts stay boxed in both builds.
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+
+\ifCLASSOPTIONcompsoc
+  \usepackage[nocompress]{cite}
+\else
+  \usepackage{cite}
+\fi
+\newcommand{\citep}{\cite}
+
+\usepackage{amsmath,amssymb}
+\let\proof\relax\let\endproof\relax
+\usepackage{amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{adjustbox}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={When to Forget: Deadline-Aware Scheduling of Exact Erasure Retrains with Drift Refreshes as Free Service Opportunities},
+  pdfkeywords={machine unlearning, right to erasure, online scheduling, concept drift}}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% IEEE style: run-in unnumbered paragraph headings; generous float fractions for two-column pages.
+\setcounter{secnumdepth}{3}
+\renewcommand{\paragraph}[1]{\par\vspace{2pt}\noindent\textit{#1}\hspace{0.5em}\ignorespaces}
+\renewcommand{\topfraction}{0.9}\renewcommand{\textfraction}{0.1}\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dbltopfraction}{0.9}\renewcommand{\dblfloatpagefraction}{0.8}
+
+\newif\ifsubmission
+\ifdefined\submissionbuild\submissiontrue\fi
+
+% Content still owned by Goat: boxed in both builds (must be resolved before submission).
+\newcommand{\goatdraft}[1]{\begin{tcolorbox}[colback=yellow!8,colframe=orange!70!black,title={DRAFT --- Goat to verify/rewrite},fonttitle=\footnotesize\bfseries,left=2pt,right=2pt]\footnotesize\raggedright #1\end{tcolorbox}}
+\ifsubmission
+  \newcommand{\goatnote}[1]{\ignorespaces}
+  \newcommand{\verify}[1]{\unskip}
+\else
+  \let\goatnote\goatdraft
+  \newcommand{\verify}[1]{\textcolor{red!70!black}{[VERIFY: #1]}}
+\fi
+
+% Layout hooks used by the shared section files.
+\newenvironment{widetable}{\begin{table*}[!t]}{\end{table*}}
+\newenvironment{widefigure}{\begin{figure*}[!t]}{\end{figure*}}
+\newcommand{\singlefigwidth}{\columnwidth}
+\newcommand{\introheading}{\IEEEraisesectionheading{\section{Introduction}\label{sec:intro}}}
+\newcommand{\dropcap}[2]{\IEEEPARstart{#1}{#2}}
+
+\input{generated/numbers.tex}
+
+\hyphenation{SISA Wil-cox-on re-train re-trains}
+
+\begin{document}
+
+\title{When to Forget: Deadline-Aware Scheduling of Exact Erasure Retrains with Drift Refreshes as Free Service Opportunities}
+
+% ---- Authors: to be completed (names, IEEE membership, affiliations, e-mail) ----
+\author{Author~Names~Withheld%
+\IEEEcompsocitemizethanks{\IEEEcompsocthanksitem Affiliations and e-mail addresses of all authors: to be added.}%
+\thanks{Manuscript received [date]; revised [date].}}
+
+\markboth{IEEE Transactions on Knowledge and Data Engineering}%
+{[Authors]: When to Forget: Deadline-Aware Scheduling of Exact Erasure Retrains}
+
+\IEEEtitleabstractindextext{%
+\begin{abstract}
+\input{sections/abstract_ieee.tex}
+\end{abstract}
+
+\begin{IEEEkeywords}
+Machine unlearning, right to erasure, online scheduling, batching with deadlines, joint replenishment, concept drift, data streams, renewal-reward analysis.
+\end{IEEEkeywords}}
+
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+\input{sections/01_intro.tex}
+\input{sections/02_related.tex}
+\input{sections/03_model.tex}
+\input{sections/04_analysis.tex}
+\input{sections/05_policies.tex}
+\input{sections/06_system.tex}
+\input{sections/07_setup.tex}
+\input{sections/08_results.tex}
+\input{sections/09_responsible.tex}
+\input{sections/10_threats.tex}
+\input{sections/11_conclusion.tex}
+
+\appendices
+\input{sections/appendix_repro.tex}
+
+\ifCLASSOPTIONcompsoc
+  \section*{Acknowledgments}
+\else
+  \section*{Acknowledgment}
+\fi
+[To be added.]
+
+\bibliographystyle{IEEEtran}
+\ifsubmission
+  \bibliography{IEEEabrv,refs_submission}
+\else
+  \bibliography{IEEEabrv,refs}
+\fi
+
+\begin{IEEEbiographynophoto}{[Author Name]}
+[Biography to be added.]
+\end{IEEEbiographynophoto}
+
+\end{document}

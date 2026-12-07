@@ -1,5 +1,5 @@
 \section{Background and related work}\label{sec:related}
-\goatdraft{Drafted from the Phase-0 novelty audit (\texttt{docs/novelty\_audit.md}, \texttt{docs/related\_work\_matrix.md}); several entries were read at abstract level only. Goat to read the closest papers in full (Wu et al.\ 2026, MADLM, FELEMN) and finalise the positioning.}
+\goatnote{Drafted from the Phase-0 novelty audit (\texttt{docs/novelty\_audit.md}, \texttt{docs/related\_work\_matrix.md}); several entries were read at abstract level only. Goat to read the closest papers in full (Wu et al.\ 2026, MADLM, FELEMN) and finalise the positioning.}
 
 \paragraph{Exact and streaming unlearning.} SISA~\citep{bourtoule2021sisa} shards and slices training so that a deletion retrains one constituent model, and analyses batched versus sequential deletion. Later work makes exact unlearning cheaper for specific model classes~\citep{wang2025dynfrs,wang2025felemn}, studies streaming or online deletion with approximate guarantees~\citep{shen2025safe,stewart2025momemory,hu2025olu}, adaptive deletion sequences~\citep{gupta2021adaptive} and strategic requesters~\citep{cianfarani2026modeling}; see~\citep{nguyen2025survey} for a survey. These works decide \emph{how} to erase; we decide \emph{when}.
 

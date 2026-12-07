@@ -103,3 +103,10 @@
 - All text file reads/writes now use UTF-8 explicitly (Windows defaulted to cp1252 and garbled "—"/"·" in the archived reports). Guarded by `tests/test_encoding.py` (AST-based).
 - Compliance report E3 reason counts are restricted to the scoring window (retrains starting ≤ horizon), so they add up to M5. Test: `test_reason_codes_match_retrain_count`.
 - The user's Windows run of `configs/example.yaml` (commit 1a1f891b) matches Linux metrics exactly.
+
+## 2026-12-07 — IEEE journal version of the paper
+- `paper/main_ieee.tex`: IEEE Computer Society journal layout (IEEEtran `journal,compsoc`, target TKDE), same section sources as `main.tex`. Authors, acknowledgments and biographies left as placeholders.
+- Two builds via `make paper-ieee`: `main_ieee.pdf` (draft: Goat notes + [VERIFY] tags shown) and `main_ieee_submission.pdf` (notes/tags hidden, `refs_submission.bib` without VERIFY notes). The two unresolved content drafts (structural conjecture; D26 argument sketch) stay boxed in both.
+- Shorter IEEE abstract (`sections/abstract_ieee.tex`, ~210 words, same numbers as the long abstract); Index Terms added.
+- Shared sections now use layout hooks (`widetable`, `widefigure`, `\singlefigwidth`, `\introheading`, `\dropcap`, `\goatnote`); wide tables/figures span both columns; the renewal proposition is split over four lines; build is free of overfull boxes and undefined references; all fonts embedded, no Type 3.
+- Needs the TeX package `texlive-publishers` (IEEEtran).

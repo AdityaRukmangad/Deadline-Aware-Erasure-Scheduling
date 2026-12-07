@@ -4,6 +4,6 @@ Code, configurations and per-seed results are in the project repository \verify{
 \item setup: \texttt{pip install -r requirements.txt; pip install -e .}
 \item tests: \texttt{pytest -q}
 \item grids: \texttt{python -m erasure.experiments.grid}\\ \texttt{--config configs/phase4\_<name>.yaml}
-\item analysis: \texttt{python -m erasure.experiments.analyze}
+\item analysis:\\ \texttt{python -m erasure.experiments.analyze}
 \item real training: \texttt{python -m erasure.experiments.real\_harness}\\ \texttt{--config configs/real\_<name>.yaml}
 \end{itemize} Every run directory stores the resolved configuration, the git commit, a dirty flag, package versions and the evaluation/tuning seeds; raw per-seed rows of every grid reported here are archived in \texttt{results\_archive/}. All design decisions, including those made after seeing pilot results, are logged with dates in \texttt{docs/decisions.md}.

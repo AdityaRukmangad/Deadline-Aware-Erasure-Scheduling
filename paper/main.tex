@@ -21,6 +21,15 @@
 % Sections or paragraphs owned by Goat (spec section 9) are drafts until revised.
 \newcommand{\goatdraft}[1]{\begin{tcolorbox}[colback=yellow!8,colframe=orange!70!black,title={DRAFT --- Goat to verify/rewrite},fonttitle=\small\bfseries]\small #1\end{tcolorbox}}
 \newcommand{\verify}[1]{\textcolor{red!70!black}{[VERIFY: #1]}}
+\let\goatnote\goatdraft % meta note about a draft section (hidden in the IEEE submission build)
+
+% Layout hooks shared with main_ieee.tex (there: two-column spanning floats, drop cap, raised heading).
+\usepackage{adjustbox}
+\newenvironment{widetable}{\begin{table}[t]}{\end{table}}
+\newenvironment{widefigure}{\begin{figure}[t]}{\end{figure}}
+\newcommand{\singlefigwidth}{0.55\linewidth}
+\newcommand{\introheading}{\section{Introduction}\label{sec:intro}}
+\newcommand{\dropcap}[2]{#1#2}
 
 \input{generated/numbers.tex}
 

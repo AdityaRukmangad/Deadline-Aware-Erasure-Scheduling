@@ -1,6 +1,6 @@
-\begin{table}[t]\centering\small
+\begin{table}[!t]\centering\footnotesize
 \caption{Single vs.\ two deadline tiers: cost per day (30 seeds). $^*$ Holm-adjusted Wilcoxon $p<0.05$.}\label{tab:tiers}
-\begin{tabular}{lllrrrrr}\toprule
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{lllrrrrr}\toprule
 tiers & $\lambda\Delta$ & arrivals & P5 & best tuned & P7 & P5 vs tuned & P5 vs P7\\\midrule
 single & 5 & mmpp20 & 2.01 & 2.21 & 2.08 & -8.9\%$^*$ & -3.1\%$^*$ \\
 single & 5 & mmpp5 & 2.21 & 2.36 & 2.30 & -6.1\%$^*$ & -3.7\%$^*$ \\
@@ -20,4 +20,4 @@ two & 50 & poisson & 12.44 & 15.01 & 12.43 & -17.1\%$^*$ & +0.1\% \\
 two & 500 & mmpp20 & 43.16 & 44.86 & 41.92 & -3.9\%$^*$ & +2.8\%$^*$ \\
 two & 500 & mmpp5 & 46.92 & 48.22 & 46.66 & -2.7\%$^*$ & +0.5\%$^*$ \\
 two & 500 & poisson & 49.10 & 50.57 & 49.10 & -2.9\%$^*$ & +0.0\% \\
-\bottomrule\end{tabular}\end{table}
+\bottomrule\end{tabular}\end{adjustbox}\end{table}
