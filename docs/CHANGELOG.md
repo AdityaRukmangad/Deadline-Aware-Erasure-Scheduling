@@ -92,3 +92,9 @@
 - Real mode 5 seeds: M10 out of sample ≤ 4.8% on every dataset (Covertype now +3…+5%; the −18% at 2 seeds did not hold); c_a/c_s 2.3–5.6; P5 CPU −70…−97% vs P0; M9 0 failures.
 - **Changed conclusion:** the D14 refresh-only simplification is not negligible on every seed (up to 12.6 d shift; 1 of 15 detections missed for Adult-LR). Paper text and threats updated; `real_summary` now records max shift and missed detections.
 - Deck v2: slide 9 flowchart redrawn for the final policy (hold removed), slide 4 novelty box updated.
+
+## 2026-12-07 — Items 3, 4, 6 and MVP
+- **CI** (`.github/workflows/tests.yml`): pytest on Python 3.11 and 3.13, green. First run caught `contourpy==1.4.0` (needs ≥ 3.12) → pinned 1.3.3.
+- **Exact MDP** (`theory/mdp.py`, `experiments/mdp_study.py`, `docs/theory/mdp_study.md`): relative value iteration on (pending, distinct shards, oldest age), Richardson-extrapolated; matches the renewal formula to ≤ 0.01%. Over 36 settings the renewal threshold (P5's k*) is within median 0.10%, max 3.0% of the optimum; the static g(k) threshold is up to 115% worse. Optimal policy: monotone in age (0 violations), more distinct shards never triggers retraining (0), monotone in pending count except 29/4.9M states at the state-space cap. Structural conjecture boxed for Goat.
+- **Adversarial study** (`experiments/adversarial_study.py`, `docs/theory/adversarial_study.md`): TCP case 2.00 with and without refreshes. **P5's count trigger is fooled by bursts followed by a free refresh (worst 4.15; argument suggests unbounded)**; Greedy-D/MLAP stay ≤ 2.29. Reported in paper §4; possible remedy flagged as a Goat decision.
+- **MVP app**: five tabs (simulate, replay a log, experiment results, real training, how it works), report/ledger downloads, bundled sample log, `Makefile`, README quickstart, screenshots in `docs/mvp/`; 569 tests pass.

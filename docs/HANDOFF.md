@@ -16,6 +16,11 @@ All phases (0–6) are built, run and committed on `claude/dazzling-ptolemy-ntex
 - **H2 (hold rule) and H5 (bursts cause violations) are not supported.** The paper says so.
 - Real-mode cost model (5 seeds): out-of-sample error ≤ 4.8% on every dataset. **The refresh-only drift-detection simplification is not negligible on every seed** (up to 12.6 d shift; 1 of 15 detections missed for Adult-LR) — stated in the paper.
 
+## New since the handoff (items 3, 4, 6, MVP)
+- **MVP app ready:** `make setup-demo && make demo` (five tabs; screenshots in `docs/mvp/`). CI green on Python 3.11 and 3.13.
+- **Exact MDP:** P5's renewal threshold is within median 0.10% (max 3.0%) of the true optimum over 36 settings; the optimal policy looks like a pending-count threshold that falls with age → structural theorem candidate (boxed in §4).
+- **Adversarial:** P5's count trigger can be fooled by a burst followed by a free refresh (worst 4.15; argument suggests unbounded). **Decision D26 is yours** (keep and state it, or gate the trigger; gating needs a grid re-run).
+
 ## Decisions I made without you (all in `docs/decisions.md`, marked CC)
 | ID | Decision | Revisit if… |
 |---|---|---|
