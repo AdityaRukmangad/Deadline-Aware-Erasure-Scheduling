@@ -10,7 +10,7 @@ All phases (0–6) are built, run and committed on `claude/dazzling-ptolemy-ntex
 
 ## Results you should know before reading the paper
 - **0 deadline violations** for every guarded policy in every grid.
-- P5 vs retrain-on-request: ≥ 30% less compute in all cells with c_a/c_s ≥ 5 (measured c_a/c_s 3.1–5.3).
+- P5 vs retrain-on-request: ≥ 30% less compute in all cells with c_a/c_s ≥ 5 (measured c_a/c_s 2.3–5.6).
 - P5 vs best tuned periodic/threshold: median −3.7% (≥ 15% in only 12/81 cells). vs P8 hindsight-best fixed k: median −2.2% (better in 49/81). vs Greedy-D / MLAP: ≈ tie.
 - **Two deadline tiers: −18% vs best tuned — but Greedy-D ties P5 there.** The gain is adaptivity, not the renewal threshold specifically.
 - **H2 (hold rule) and H5 (bursts cause violations) are not supported.** The paper says so.
