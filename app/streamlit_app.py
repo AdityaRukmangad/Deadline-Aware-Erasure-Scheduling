@@ -149,7 +149,7 @@ with tab_exp:
     tiers_md = REPO / "paper" / "tables" / "tiers.md"
     if tiers_md.exists():
         with st.expander("Deadline tiers: full table"):
-            st.markdown(tiers_md.read_text())
+            st.markdown(tiers_md.read_text(encoding="utf-8"))
 
 with tab_real:
     st.markdown("Real SISA retraining (scikit-learn shards; drift refreshes from River ADWIN; each erasure retrain = "
@@ -161,7 +161,7 @@ with tab_real:
     reps = sorted(rep_dir.glob("*.md")) if rep_dir.exists() else []
     if reps:
         pick = st.selectbox("Sample compliance report (Adult, logistic regression)", reps, format_func=lambda p: p.stem.split("_", 1)[1])
-        st.markdown(Path(pick).read_text().replace("# Erasure compliance report", "#### Erasure compliance report", 1)
+        st.markdown(Path(pick).read_text(encoding="utf-8").replace("# Erasure compliance report", "#### Erasure compliance report", 1)
                     .replace("\n## Limits", "\n##### Limits"))
 
 with tab_how:

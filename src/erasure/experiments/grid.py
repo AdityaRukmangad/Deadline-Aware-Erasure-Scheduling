@@ -112,7 +112,7 @@ def run_grid_config(cfg: RunConfig, out: str, workers: int, seed_set: str = "eva
     g = cfg.params
     cells = expand_cells(g)
     top = save_run(cfg, out)
-    (top / "grid_cells.json").write_text(json.dumps(cells, indent=2, default=str))
+    (top / "grid_cells.json").write_text(json.dumps(cells, indent=2, default=str), encoding="utf-8")
     jobs = []
     for c in cells:
         p = cell_params(c, g.get("standard_policies", True), g.get("extra_policies", []), g.get("m7_max_lam_delta"),

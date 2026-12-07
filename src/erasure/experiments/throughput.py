@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
             "decision_us_p99": float(np.percentile(lat, 99)), "decision_us_max": float(lat.max()),
             "decide_total_s": res.decide_seconds,
         }
-    (out_dir / "throughput.json").write_text(json.dumps(results, indent=2))
+    (out_dir / "throughput.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
     print(json.dumps(results, indent=2))
     return 0
 

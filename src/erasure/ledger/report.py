@@ -35,7 +35,9 @@ def energy_block(cpu_s: float | None, n_erased: int, p0_cpu_s: float | None = No
 
 def build_report(res, metrics: dict, h: float, energy: dict | None = None) -> dict:
     ok, bad = res.ledger.verify()
-    reasons = Counter(b.reason for b in res.retrains)
+    H = res.trace.horizon
+    # same scoring window as the metrics: retrains starting by the horizon (cool-down traffic excluded)
+    reasons = Counter(b.reason for b in res.retrains if b.start <= H)
     H = res.trace.horizon  # same scoring window as the metrics (cool-down traffic excluded)
     erased = sum(1 for o in res.outcomes.values() if o.via and o.request.t_event <= H)
     return {
@@ -90,5 +92,5 @@ def to_markdown(rep: dict) -> str:
 def write_report(rep: dict, out_dir: str | Path, stem: str) -> None:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"{stem}.json").write_text(json.dumps(rep, indent=2, default=str))
-    (out / f"{stem}.md").write_text(to_markdown(rep))
+    (out / f"{stem}.json").write_text(json.dumps(rep, indent=2, default=str), encoding="utf-8")
+    (out / f"{stem}.md").write_text(to_markdown(rep), encoding="utf-8")

@@ -98,11 +98,11 @@ def run(cfg: RunConfig, output_dir: str | None = None, seed_set: str = "eval") -
     elif seed_set != "eval":
         raise ValueError(f"seed_set must be 'eval' or 'tune', got {seed_set!r}")
     run_dir = save_run(cfg, output_dir)
-    (run_dir / "seeds.json").write_text(json.dumps({"tune": tune, "eval": evals}, indent=2))
+    (run_dir / "seeds.json").write_text(json.dumps({"tune": tune, "eval": evals}, indent=2), encoding="utf-8")
 
     tcfg = spec.trace_config()
     chosen = tune_policies(spec, [generate_trace(tcfg, s) for s in tune])
-    (run_dir / "tuning.json").write_text(json.dumps(chosen, indent=2, default=str))
+    (run_dir / "tuning.json").write_text(json.dumps(chosen, indent=2, default=str), encoding="utf-8")
 
     rows: list[dict] = []
     for seed in evals:

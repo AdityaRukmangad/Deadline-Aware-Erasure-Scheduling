@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         res = list(ex.map(job, jobs))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "adversarial_study.json").write_text(json.dumps(res, indent=2))
+    (out / "adversarial_study.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
     L = ["# Adversarial search: do free refreshes change the worst-case ratio? (item 4) — search evidence, not a proof", "",
          f"`python -m erasure.experiments.adversarial_study --restarts {a.restarts} --steps {a.steps} --seeds {a.seeds}` · "
          "h = 0.5, c_a = 5, ρ → 0, ≤ 10 requests per trace; ratio = online cost / exact offline optimum without capacity "
@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         w0 = max(r["ratio"] for r in res if r["policy"] == pol and r["setting"] == s and r["max_refreshes"] == 0)
         w3 = max(r["ratio"] for r in res if r["policy"] == pol and r["setting"] == s and r["max_refreshes"] == 3)
         L.append(f"| {pol} | {s} | {w0:.3f} | {w3:.3f} |")
-    (out / "adversarial_study.md").write_text("\n".join(L) + "\n")
+    (out / "adversarial_study.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
     return 0
 

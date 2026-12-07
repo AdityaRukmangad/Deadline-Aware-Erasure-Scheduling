@@ -102,7 +102,7 @@ def analyze_core(rows: list[dict], tables: Path) -> dict:
         k, cr, cp = t["key"], t["cr"], t["comps"]
         lines.append(f"| {k[0]} | {k[1]} | {k[2]} | {k[3]} | " + " | ".join(fnum(cr[p]) for p in (P0, P1, P2, P3, P5, P7, P9, P8))
                      + f" | {rel(cp['cost_vs_P0'])} | {rel(cp['cost_vs_best_tuned_P1P2'])} | {rel(cp['cost_vs_P7'])} | {rel(cp['cost_vs_P8'])} |")
-    (tables / "core_costs.md").write_text("\n".join(lines) + "\n")
+    (tables / "core_costs.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     # Hypotheses on the core grid
     h1 = [(k, r) for k, r in fam["H1_M1_vs_P0"]]
@@ -207,7 +207,7 @@ def analyze_sensitivity(rows: list[dict], tables: Path) -> None:
         m7 = float(np.nanmean(v7)) if not np.all(np.isnan(v7)) else math.nan
         lines.append(f"| {varied} | " + " | ".join(fnum(cr[p].mean()) for p in (P0, P1, P2, P3, P5, P7, P9, P8))
                      + f" | {100 * bt.mean_rel_diff:+.1f}% | {100 * p7.mean_rel_diff:+.1f}% | {mv:.3f} | {fnum(m7, 3)} |")
-    (tables / "sensitivity.md").write_text("\n".join(lines) + "\n")
+    (tables / "sensitivity.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def analyze_robustness(rows: list[dict]) -> dict:
@@ -247,7 +247,7 @@ def analyze_tiers(rows: list[dict], tables: Path) -> dict:
         f = lambda r, p: f"{100 * r.mean_rel_diff:+.1f}% [{100 * r.ci_low:+.1f}, {100 * r.ci_high:+.1f}]{'✓' if p < 0.05 else ''}"  # noqa: E731
         lines.append(f"| {key[CELL_KEYS.index('cell_tiers')]} | {key[0]} | {key[1]} | {cr[P5].mean():.2f} | {bt.mean():.2f} | "
                      f"{cr['P1-fixed'].mean():.2f} | {cr['P2-fixed'].mean():.2f} | {cr[P7].mean():.2f} | {f(r_bt, a1)} | {f(r_p7, a2)} | {v2:.4f} |")
-    (tables / "tiers.md").write_text("\n".join(lines) + "\n")
+    (tables / "tiers.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     out = {}
     for tier in ("single", "two"):
         sel = [r for r in recs if r[0][CELL_KEYS.index("cell_tiers")] == tier]
@@ -464,7 +464,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.practice:
         results["H5_practice"] = analyze_practice(load(a.practice))
     results["sources"].update({"tiers": a.tiers, "practice": a.practice})
-    (tables / "hypotheses.json").write_text(json.dumps(results, indent=2, default=str))
+    (tables / "hypotheses.json").write_text(json.dumps(results, indent=2, default=str), encoding="utf-8")
     print(json.dumps({k: v for k, v in results.items() if k != "H3"}, indent=1, default=str)[:4000])
     return 0
 

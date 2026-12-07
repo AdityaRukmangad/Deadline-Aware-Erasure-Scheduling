@@ -98,3 +98,8 @@
 - **Exact MDP** (`theory/mdp.py`, `experiments/mdp_study.py`, `docs/theory/mdp_study.md`): relative value iteration on (pending, distinct shards, oldest age), Richardson-extrapolated; matches the renewal formula to ≤ 0.01%. Over 36 settings the renewal threshold (P5's k*) is within median 0.10%, max 3.0% of the optimum; the static g(k) threshold is up to 115% worse. Optimal policy: monotone in age (0 violations), more distinct shards never triggers retraining (0), monotone in pending count except 29/4.9M states at the state-space cap. Structural conjecture boxed for Goat.
 - **Adversarial study** (`experiments/adversarial_study.py`, `docs/theory/adversarial_study.md`): TCP case 2.00 with and without refreshes. **P5's count trigger is fooled by bursts followed by a free refresh (worst 4.15; argument suggests unbounded)**; Greedy-D/MLAP stay ≤ 2.29. Reported in paper §4; possible remedy flagged as a Goat decision.
 - **MVP app**: five tabs (simulate, replay a log, experiment results, real training, how it works), report/ledger downloads, bundled sample log, `Makefile`, README quickstart, screenshots in `docs/mvp/`; 569 tests pass.
+
+## 2026-12-07 — Windows fixes after the first user test
+- All text file reads/writes now use UTF-8 explicitly (Windows defaulted to cp1252 and garbled "—"/"·" in the archived reports). Guarded by `tests/test_encoding.py` (AST-based).
+- Compliance report E3 reason counts are restricted to the scoring window (retrains starting ≤ horizon), so they add up to M5. Test: `test_reason_codes_match_retrain_count`.
+- The user's Windows run of `configs/example.yaml` (commit 1a1f891b) matches Linux metrics exactly.

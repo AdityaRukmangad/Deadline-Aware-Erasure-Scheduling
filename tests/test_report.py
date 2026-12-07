@@ -43,3 +43,10 @@ def test_erased_count_uses_scoring_window():
     res, m = _run(LazyDeadline())
     rep = build_report(res, m, 0.5)
     assert rep["erased_requests"] <= rep["requests"]
+
+
+def test_reason_codes_match_retrain_count():
+    res, m = _run(LazyDeadline())
+    rep = build_report(res, m, 0.5)
+    erasure_codes = sum(v for k, v in rep["E3_reason_codes"].items() if k != "drift-piggyback")
+    assert erasure_codes == rep["erasure_retrains"]

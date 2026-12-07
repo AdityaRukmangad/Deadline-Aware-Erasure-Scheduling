@@ -15,11 +15,11 @@ import numpy as np
 
 def summarise(run_dir: Path) -> dict:
     rows = list(csv.DictReader(open(run_dir / "metrics.csv", encoding="utf-8")))
-    cfg = json.loads(json.dumps(__import__("yaml").safe_load(open(run_dir / "config.yaml"))))
-    cal = json.load(open(run_dir / "calibration.json"))
-    m10 = json.load(open(run_dir / "m10_real.json"))
-    sched = json.load(open(run_dir / "schedules.json"))
-    meta = json.load(open(run_dir / "meta.json"))
+    cfg = json.loads(json.dumps(__import__("yaml").safe_load(open(run_dir / "config.yaml", encoding="utf-8"))))
+    cal = json.load(open(run_dir / "calibration.json", encoding="utf-8"))
+    m10 = json.load(open(run_dir / "m10_real.json", encoding="utf-8"))
+    sched = json.load(open(run_dir / "schedules.json", encoding="utf-8"))
+    meta = json.load(open(run_dir / "meta.json", encoding="utf-8"))
     pols = sorted({r["policy"] for r in rows})
     f = lambda r, k: float(r[k]) if r.get(k) not in (None, "") else float("nan")  # noqa: E731
     per = {}
@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps([summarise(Path(d)) for d in a.run_dirs], indent=2))
+    out.write_text(json.dumps([summarise(Path(d)) for d in a.run_dirs], indent=2), encoding="utf-8")
     print(out)
     return 0
 

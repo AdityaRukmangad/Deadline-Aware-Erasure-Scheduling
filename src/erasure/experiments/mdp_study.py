@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         res = list(ex.map(run_setting, settings))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "mdp_study.json").write_text(json.dumps(res, indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
+    (out / "mdp_study.json").write_text(json.dumps(res, indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o)), encoding="utf-8")
     gaps = [r["gap_renewal_vs_opt"] for r in res]
     L = ["# Exact MDP vs renewal-threshold policy (item 3) — numerical evidence, not a proof", "",
          f"`python -m erasure.experiments.mdp_study` · Δ = {DELTA} d, ρ = {RHO} d (cap T = {T} d), h = 0.5, c_s = 1; "
@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
                  f"{100 * r['gap_renewal_vs_opt']:+.2f}% | {r['static_k']} | {100 * r['gap_static_vs_opt']:+.2f}% | "
                  f"{s['monotone_in_n_violations']}/{s['checks_n']} | {s['monotone_in_age_violations']}/{s['checks_age']} | "
                  f"{s['more_shards_triggers_retrain']}/{s['checks_m']} | {s['threshold_k_min']}–{s['threshold_k_max']} |")
-    (out / "mdp_study.md").write_text("\n".join(L) + "\n")
+    (out / "mdp_study.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L[:8]))
     return 0
 

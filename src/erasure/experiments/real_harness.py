@@ -291,7 +291,7 @@ def _run_real(cfg: RunConfig, spec: RealSpec, output_dir: str | None) -> Path:
     run_dir = save_run(cfg, output_dir)
     ds = load_dataset(spec.dataset, spec.dataset_kwargs)
     (run_dir / "dataset.json").write_text(json.dumps({"name": ds.name, "shape": list(ds.X.shape), **ds.meta},
-                                                    indent=2, default=str))
+                                                    indent=2, default=str), encoding="utf-8")
     rows, all_costs, scheds = [], [], {}
     costs_by_policy: dict[str, list[tuple]] = {}
     for seed in evals:
@@ -325,9 +325,9 @@ def _run_real(cfg: RunConfig, spec: RealSpec, output_dir: str | None) -> Path:
             en = energy_block(real_m["real_erasure_cpu_s"], erased, p0_cpu, spec.energy.get("watts_per_core"),
                               spec.energy.get("grid_g_co2_per_kwh"))
             write_report(build_report(res, sim_m, spec.h, en), run_dir / "reports", f"seed{seed}_{name}")
-    (run_dir / "schedules.json").write_text(json.dumps(scheds, indent=2))
-    (run_dir / "calibration.json").write_text(json.dumps(calibrate(all_costs), indent=2))
-    (run_dir / "m10_real.json").write_text(json.dumps(m10_out_of_sample(costs_by_policy, ("P0", "P3")), indent=2))
+    (run_dir / "schedules.json").write_text(json.dumps(scheds, indent=2), encoding="utf-8")
+    (run_dir / "calibration.json").write_text(json.dumps(calibrate(all_costs), indent=2), encoding="utf-8")
+    (run_dir / "m10_real.json").write_text(json.dumps(m10_out_of_sample(costs_by_policy, ("P0", "P3")), indent=2), encoding="utf-8")
     keys = sorted({k for r in rows for k in r} - {"seed", "policy"})
     with open(run_dir / "metrics.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["seed", "policy", *keys])

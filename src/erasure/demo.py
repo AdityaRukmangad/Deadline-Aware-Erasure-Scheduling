@@ -131,7 +131,7 @@ def load_hypotheses(path: Path = REPO / "paper" / "tables" / "hypotheses.json") 
     """Key results of the simulation study as display rows (from the analysis output)."""
     if not path.exists():
         return []
-    h = json.loads(path.read_text())
+    h = json.loads(path.read_text(encoding="utf-8"))
     c = h["core"]
     rows = [
         ("Deadline violations, guarded policies", "0", f"{c['O2_max_violation_guarded']:.0f}"),
@@ -153,7 +153,7 @@ def load_real_summary(path: Path = REPO / "results_archive" / "real" / "summary.
     if not path.exists():
         return []
     out = []
-    for r in json.loads(path.read_text()):
+    for r in json.loads(path.read_text(encoding="utf-8")):
         cal = r.get("calibration_cpu") or {}
         p5 = next((v for p, v in r["cpu_saving_vs_P0"].items() if p.startswith("P5")), float("nan"))
         out.append({"dataset": r["dataset"], "learner": r["learner"].upper(), "seeds": r["seeds"],
