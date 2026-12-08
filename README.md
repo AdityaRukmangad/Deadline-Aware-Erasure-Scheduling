@@ -17,14 +17,15 @@ make setup-demo     # venv + pinned dependencies + demo extras
 make demo           # opens the app at http://localhost:8501
 make test           # full test suite
 ```
-The app (`app/streamlit_app.py`) has five tabs — screenshots in [`docs/mvp/`](docs/mvp):
-1. **Simulate** — pick load, deadline, arrival pattern, refresh rate, deadline tiers, costs, h, shards and policies; compare cost, compute, exposure, missed deadlines, retrains and piggyback rate on the same trace; inspect a policy's pending-request timeline, compliance report (download JSON) and hash-chained ledger (download JSONL; tamper demo).
-2. **Replay a log** — upload an event-time JSON Lines request log (or use the bundled `app/sample_trace.jsonl`) and run the policies on it as a streaming operator.
-3. **Experiment results** — key results of the 30-seed simulation study and figures (read from `paper/`).
-4. **Real training** — real SISA retraining results on Adult, ACSIncome and Covertype (read from `results_archive/real/`) and a sample compliance report.
-5. **How it works** — pipeline and decision rule.
+The dashboard (`app/streamlit_app.py`) has six tabs — screenshots in [`docs/mvp/`](docs/mvp):
+1. **Overview** — the problem in three sentences, four headline numbers, pipeline, and where each course (SPA, OR, Ethical AI) shows up.
+2. **Live demo** — four one-click scenarios (calm day, burst, drift refresh, urgent deadlines); retrain-on-request vs our method on the same stream as animated timelines (Play), running counters, and a plain-English reason for every retrain.
+3. **Stream Processing** — event time vs arrival time with late deliveries, bursty arrivals, replay of an uploaded or bundled log, ADWIN drift detections on real data, controller throughput.
+4. **Operations Research** — interactive cost-of-batching curve with k*, gap to the exact MDP optimum, ratio to the offline optimum, compute–exposure trade-off over h, robustness to rate errors, worst case found.
+5. **Ethical AI** — deadline compliance, hash-chained ledger drawn as blocks with a tamper demo, compliance report with downloads, measured CPU (energy), stated limits.
+6. **Novelty & evidence** — feature matrix against the closest work (with evidence level), what we do not claim, and every claim mapped to its measured evidence, including unsupported ones.
 
-Everything in tabs 3–4 is read from archived results; nothing slow runs in the browser.
+Numbers come from live simulation (scenarios) or archived result files; logic lives in `src/erasure/dashboard.py` (tested in `tests/test_dashboard.py`).
 
 ## Setup (Python ≥ 3.11)
 ```bash

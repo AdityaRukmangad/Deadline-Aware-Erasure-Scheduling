@@ -110,3 +110,9 @@
 - Shorter IEEE abstract (`sections/abstract_ieee.tex`, ~210 words, same numbers as the long abstract); Index Terms added.
 - Shared sections now use layout hooks (`widetable`, `widefigure`, `\singlefigwidth`, `\introheading`, `\dropcap`, `\goatnote`); wide tables/figures span both columns; the renewal proposition is split over four lines; build is free of overfull boxes and undefined references; all fonts embedded, no Type 3.
 - Needs the TeX package `texlive-publishers` (IEEEtran).
+
+## 2026-12-08 — Dashboard redesign
+- New six-tab dashboard (`app/streamlit_app.py`): Overview · Live demo · Stream Processing · Operations Research · Ethical AI · Novelty & evidence. Logic in `src/erasure/dashboard.py`, tested in `tests/test_dashboard.py` (presets, timelines, counters, explanations, cost curve vs worked example, ledger tamper states, archive views, novelty matrix, headless run of every tab).
+- Live demo: four one-click scenarios, side-by-side animated timelines (retrain-on-request vs P5), running counters, plain-English reason for each retrain.
+- Novelty & evidence: related-work feature matrix transcribed from `docs/related_work_matrix.md` with evidence level; claims mapped to measured evidence, including unsupported claims.
+- Charts use Altair (already a Streamlit dependency); no new dependency. Old five-tab app and its screenshots replaced; `docs/DEMO_GUIDE.md` rewritten.

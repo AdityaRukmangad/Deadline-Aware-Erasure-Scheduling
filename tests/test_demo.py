@@ -30,14 +30,3 @@ def test_replay_sample_log_and_downloads():
 def test_archived_result_loaders():
     from erasure.demo import load_hypotheses, load_real_summary
     assert load_hypotheses() and load_real_summary()
-
-
-def test_streamlit_app_all_tabs():
-    pytest.importorskip("streamlit")
-    from pathlib import Path
-    from streamlit.testing.v1 import AppTest
-    app = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
-    at = AppTest.from_file(str(app), default_timeout=180).run()
-    assert not at.exception
-    assert len(at.tabs) == 5
-    assert len(at.dataframe) >= 3  # simulate, replay (sample log), real training
